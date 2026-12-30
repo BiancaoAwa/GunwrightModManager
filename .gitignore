@@ -1,0 +1,13 @@
+.idea/
+.venv/
+/registry/
+artifacts/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+.coverage
+/site/data/packages.json
+/site/data/environment.json
+/site/data/diagnosis.json

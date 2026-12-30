@@ -1,0 +1,9 @@
+certifi>=2024.0
+dnfile==0.17.0
+pefile==2024.8.26
+pywebview==6.2.1
+cryptography>=50.0.0,<51
+pyinstaller>=6.0,<7.0
+PyQt6>=6.6,<7; sys_platform == "linux"
+PyQt6-WebEngine>=6.6,<7; sys_platform == "linux"
+qtpy>=2.4,<3; sys_platform == "linux"

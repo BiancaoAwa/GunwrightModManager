@@ -1,0 +1,752 @@
+"use strict";
+
+/** 被兼容性藏起来的包：默认不显示，开关打开后照常出现（「显示不兼容」是内存态）。 */
+function hiddenByCompatibility() {
+    const view = packageBrowserView();
+    return state.packages.filter(
+        (pkg) => !pkg.private && !isModloaderPackage(pkg)
+            && packageMatchesPage(pkg, view) && packageHidden(pkg),
+    );
+}
+
+function renderCatalogNotice(hidden, view) {
+    const notice = view.notice;
+    if (!notice) return;
+    const gunwright = state.environment?.gunwright;
+    const unusable = ["legacy", "unreadable"].includes(gunwright?.state);
+    if (!hidden.length) {
+        notice.hidden = true;
+        notice.replaceChildren();
+        return;
+    }
+    notice.hidden = false;
+    notice.replaceChildren();
+    const message = document.createElement("span");
+    message.textContent = unusable
+        ? tr("catalogUnusableGame", {count: hidden.length, version: gunwright?.raw || "-"})
+        : tr("catalogHidden", {count: hidden.length});
+    const toggle = document.createElement("button");
+    toggle.className = "link-button";
+    toggle.type = "button";
+    toggle.textContent = state.showIncompatible ? tr("hideIncompatible") : tr("showIncompatible");
+    toggle.addEventListener("click", () => {
+        state.showIncompatible = !state.showIncompatible;
+        renderCatalog();
+    });
+    notice.append(message, toggle);
+}
+
+/**
+ * 目录 / 翻译页的多选。
+ *
+ * 行上右键＝快速勾选（左键留给详情面板），勾选情况显示在列表底部的浮动栏里，
+ * 动作是「安装 / 卸载 / 全选 / 反选 / 取消选择」。
+ */
+function catalogSelection() {
+    return state.batch;
+}
+
+function catalogSelectionScope(view) {
+    const page = $(`#page-${view.page}`);
+    return page?.querySelector?.("[data-selection-scope]") || null;
+}
+
+function catalogSelectionButton(scope, action) {
+    return scope?.querySelector?.(`[data-selection-action="${action}"]`) || null;
+}
+
+/** 当前可见的包（与渲染用同一套筛选，隐藏的不算）。 */
+function visiblePackages(view = packageBrowserView()) {
+    return filteredPackages(view).filter(
+        (pkg) => state.showIncompatible || !packageHidden(pkg) || pkg.private,
+    );
+}
+
+function togglePackageSelection(packageId) {
+    const selection = catalogSelection();
+    if (selection.has(packageId)) selection.delete(packageId);
+    else selection.add(packageId);
+    paintPackageChecks();
+    updateCatalogSelection();
+}
+
+/** 刷新底部浮动栏：数量、显隐、以及每个动作当前有没有活可干。 */
+function updateCatalogSelection() {
+    const view = packageBrowserView();
+    const packages = visiblePackages(view);
+    const visibleIds = new Set(packages.map((pkg) => pkg.id));
+    for (const id of [...catalogSelection()]) {
+        // 切页/换筛选后，看不到的选中项不该继续算数。
+        if (!visibleIds.has(id)) catalogSelection().delete(id);
+    }
+    const selected = packages.filter((pkg) => catalogSelection().has(pkg.id));
+    const scope = catalogSelectionScope(view);
+    if (!scope) return;
+    scope.hidden = selected.length === 0;
+    const count = scope.querySelector?.("[data-selection-count]");
+    if (count) count.textContent = selected.length ? tr("selectionCount", {count: selected.length}) : "";
+    const busy = queueActive();
+    const states = {
+        install: selected.filter((pkg) => packageEligible(pkg)).length,
+        remove: selected.filter((pkg) => Boolean(packageInstalled(pkg))).length,
+        all: packages.length,
+        invert: packages.length,
+        clear: selected.length,
+    };
+    for (const [action, available] of Object.entries(states)) {
+        const button = catalogSelectionButton(scope, action);
+        if (button) button.disabled = busy || available === 0;
+    }
+}
+
+/** 浮动栏上的动作；`install` / `remove` 会走各自那条链路，其余只改选择。 */
+async function handleCatalogSelection(action) {
+    const packages = visiblePackages();
+    const selection = catalogSelection();
+    switch (action) {
+        case "install":
+            await beginInstall([...selection]);
+            return;
+        case "remove":
+            await removeSelectedPackages();
+            return;
+        case "all":
+            packages.forEach((pkg) => selection.add(pkg.id));
+            break;
+        case "invert":
+            packages.forEach((pkg) => {
+                if (selection.has(pkg.id)) selection.delete(pkg.id);
+                else selection.add(pkg.id);
+            });
+            break;
+        case "clear":
+            selection.clear();
+            break;
+        default:
+            return;
+    }
+    renderCatalog();
+}
+
+/** 批量卸载：卸载也走计划页，一次把选中的都送进求解器，连带项由那一份计划说清。 */
+async function removeSelectedPackages() {
+    const installed = (state.installed || []).filter((item) => catalogSelection().has(item.id));
+    if (!installed.length || queueActive()) return;
+    const ids = installed.map((item) => item.id);
+    await beginInstall(ids, Object.fromEntries(ids.map((id) => [id, "remove"])));
+}
+
+function renderCatalog() {
+    const view = packageBrowserView();
+    const {container} = view;
+    if (!container) return;
+    const hidden = hiddenByCompatibility();
+    renderCatalogNotice(hidden, view);
+    const packages = visiblePackages(view);
+    view.count.textContent = String(packages.length);
+    container.replaceChildren();
+    if (state.catalogLoading && !state.packages.length) {
+        const loading = document.createElement("div");
+        loading.className = "loading-state";
+        const spinner = document.createElement("span");
+        spinner.className = "loader";
+        const label = document.createElement("span");
+        label.textContent = tr("loadingCatalog");
+        loading.append(spinner, label);
+        container.append(loading);
+        return;
+    }
+    if (!packages.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-list";
+        const title = document.createElement("strong");
+        title.textContent = hidden.length && !state.showIncompatible
+            ? tr("catalogAllHidden")
+            : tr("noResults");
+        empty.append(title);
+        container.append(empty);
+    }
+    let privateServer = null;
+    for (const pkg of packages) {
+        if (pkg.private && pkg.server_id !== privateServer && !view.translations) {
+            const header = document.createElement("div");
+            header.className = "private-section-header";
+            header.textContent = `${tr("privateLabel")} · ${pkg.server_name}`;
+            container.append(header);
+            privateServer = pkg.server_id;
+        }
+        const row = document.createElement("article");
+        row.className = "package-row";
+        row.tabIndex = 0;
+        row.dataset.packageId = pkg.id;
+        row.classList.toggle("selected", state.selectedId === pkg.id);
+        row.addEventListener("click", () => selectPackage(pkg.id));
+        row.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectPackage(pkg.id);
+            }
+        });
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "package-check";
+        // 勾选只表示「这一行被选中」：能不能装、能不能卸由浮动栏按各自的账本自己判。
+        checkbox.checked = state.batch.has(pkg.id);
+        checkbox.setAttribute("aria-label", `${tr("selectRow")}: ${packageLabel(pkg)}`);
+        checkbox.addEventListener("click", (event) => event.stopPropagation());
+        checkbox.addEventListener("change", () => {
+            if (checkbox.checked) catalogSelection().add(pkg.id);
+            else catalogSelection().delete(pkg.id);
+            updateCatalogSelection();
+        });
+        // 左键留给详情面板，所以快速勾选用右键。
+        row.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            togglePackageSelection(pkg.id);
+        });
+
+        const copy = document.createElement("div");
+        copy.className = "package-copy";
+        const title = document.createElement("strong");
+        if (pkg.featured && showStarterRecommendations()) {
+            const star = document.createElement("span");
+            star.className = "featured-star";
+            star.textContent = "★";
+            star.title = tr("starterRecommended");
+            star.setAttribute("role", "img");
+            star.setAttribute("aria-label", tr("starterRecommended"));
+            title.append(star, document.createTextNode(packageLabel(pkg)));
+        } else {
+            title.textContent = packageLabel(pkg);
+        }
+        const metadata = document.createElement("span");
+        metadata.textContent = localized(pkg.description, pkg.id);
+        metadata.title = `${pkg.id} | ${categoryText(pkg.category)}`;
+        copy.append(title, metadata);
+
+        const version = document.createElement("div");
+        version.className = "package-version";
+        const number = document.createElement("b");
+        // 列表报「最高可用版本」：取最新的兼容版；一版兼容的都没有才退回最新发布那版。
+        const usable = packageReleases(pkg).find(
+            (release) => release.verdict === VERDICT_COMPATIBLE
+        );
+        const newest = String(pkg.release?.version || "");
+        const shown = String(usable?.version ?? newest);
+        // 最高可用版本低于最新发布版时缀一个 `↓`：这一版是为了跑得起来退下来的那一档。
+        number.textContent = usable && shown !== newest
+            ? `↓ ${versionWithSource(pkg, shown)}`
+            : versionWithSource(pkg, shown);
+        // 一个兼容版本都没有时，装哪版都跑不起来 —— 跟着包判，别让那一版自己的「未知」把话说软。
+        const shownVerdict = usable
+            ? VERDICT_COMPATIBLE
+            : (packageVerdict(pkg) === VERDICT_INCOMPATIBLE
+                ? VERDICT_INCOMPATIBLE
+                : String(pkg.release?.verdict || ""));
+        const shownClass = verdictClass(shownVerdict);
+        if (shownClass) number.classList.add(shownClass);
+        const chip = document.createElement("span");
+        const currentState = packageState(pkg);
+        chip.className = `state-chip ${currentState.className}`;
+        chip.textContent = currentState.label;
+        version.append(number, chip);
+
+        row.append(checkbox, copy, version);
+        container.append(row);
+    }
+    updateCatalogSelection();
+    renderDetail();
+}
+
+/**
+ * 点一行只改两处：哪一行是选中的，以及右侧详情。
+ *
+ * 整份列表重画等于把滚动容器交给浏览器重新排版，位置就不再由这里说了算；选中本来也不改
+ * 列表的内容（可见的包、筛选、计数都没变），所以只把 `selected` 挪到当前这一行上。
+ */
+function selectPackage(packageId) {
+    state.selectedId = packageId;
+    paintSelectedRow();
+    renderDetail();
+    const pkg = state.packages.find((item) => item.id === packageId);
+    if (!pkg?.private) void loadPackageReadme(packageId);
+}
+
+/** 把 `selected` 挪到当前选中的那一行：列表其余节点连身份一起留着。 */
+function paintSelectedRow() {
+    const {container} = packageBrowserView();
+    if (!container) return;
+    for (const row of container.children || []) {
+        // 只有包行带 `data-package-id`（分组标题那些不带）。
+        if (!row.dataset?.packageId) continue;
+        row.classList.toggle("selected", row.dataset.packageId === state.selectedId);
+    }
+}
+
+/** 把勾选标记同步到已经画好的行上：行节点连同身份一起留着，列表才不会被重排。 */
+function paintPackageChecks() {
+    const {container} = packageBrowserView();
+    if (!container) return;
+    for (const row of container.children || []) {
+        // 只有包行带 `data-package-id`（分组标题那些不带）。
+        if (!row.dataset?.packageId) continue;
+        const checkbox = row.querySelector?.(".package-check");
+        if (checkbox) checkbox.checked = catalogSelection().has(row.dataset.packageId);
+    }
+}
+
+/**
+ * 跳到某个包在目录里的位置：切到它所在的页（翻译包在「翻译」页），并把它选中。
+ *
+ * 会挡住这一行的筛选一律让开（搜索词、分类、以及默认折叠的不兼容包）——「跳转」要真的落在
+ * 那一行上，否则只是换了个页面、还是看不见它。
+ */
+async function focusPackage(packageId) {
+    const pkg = (state.packages || []).find((item) => item.id === packageId);
+    if (!pkg) return false;
+    const page = isPackPackage(pkg) ? "packs" : pkg.category === "translation" ? "translations" : "catalog";
+    if (page === "packs") {
+        $("#packs-search").value = "";
+    } else if (page === "translations") {
+        $("#translation-search").value = "";
+    } else {
+        $("#catalog-search").value = "";
+        $("#category-select").value = "all";
+    }
+    if (packageHidden(pkg)) state.showIncompatible = true;
+    state.selectedId = packageId;
+    await showPage(page);
+    selectPackage(packageId);
+    packageBrowserView().container?.querySelector?.(".package-row.selected")
+        ?.scrollIntoView({block: "nearest"});
+    return true;
+}
+
+function appendFact(list, label, value, tone = "") {
+    const group = document.createElement("div");
+    group.className = "detail-row";
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = value;
+    if (tone) description.classList.add(tone);
+    group.append(term, description);
+    list.append(group);
+    return group;
+}
+
+/** 分组标题：占满整行，依赖 / 推荐 / 兼容性因此读起来是同一块里的三段。 */
+function appendGroupLabel(list, label, note = "") {
+    const group = document.createElement("div");
+    group.className = "detail-group";
+    const term = document.createElement("dt");
+    term.textContent = label;
+    group.append(term);
+    if (note) {
+        const description = document.createElement("dd");
+        description.textContent = note;
+        group.append(description);
+    }
+    list.append(group);
+    return group;
+}
+
+function renderDetail() {
+    const view = packageBrowserView();
+    const {panel} = view;
+    if (!panel) return;
+    const pkg = state.packages.find(
+        (item) => item.id === state.selectedId && packageMatchesPage(item, view),
+    );
+    panel.replaceChildren();
+    if (!pkg) {
+        const empty = document.createElement("div");
+        empty.className = "empty-detail";
+        const title = document.createElement("strong");
+        title.textContent = tr("nothingSelected");
+        empty.append(title);
+        panel.append(empty);
+        return;
+    }
+
+    const topline = document.createElement("div");
+    topline.className = "detail-topline";
+    const record = document.createElement("span");
+    const starterRecommended = pkg.featured && showStarterRecommendations();
+    record.textContent = pkg.private ? `${tr("privateLabel")} · ${pkg.server_name}` : (starterRecommended ? `★ ${tr("starterRecommended")}` : tr("packageRecord"));
+    record.classList.toggle("featured-record", starterRecommended);
+    const chip = document.createElement("span");
+    const currentState = packageState(pkg);
+    chip.className = `state-chip ${currentState.className}`;
+    chip.textContent = currentState.label;
+    const verdict = packageVerdict(pkg);
+    // 状态 chip（已安装 / 可更新）留在标题行最右边；每一版的判定摊在版本列表那个对话框里。
+    topline.append(record, chip);
+
+    const heading = document.createElement("div");
+    heading.className = "detail-heading";
+    const title = document.createElement("h2");
+    title.textContent = packageLabel(pkg);
+    const id = document.createElement("p");
+    id.className = "detail-id";
+    id.textContent = pkg.id;
+    // 会装哪一版由计划页说了算，这里只留一个入口：版本列表带着各自的判定，点了就摊开看。
+    const versions = document.createElement("button");
+    versions.className = "secondary-button detail-versions-button";
+    versions.type = "button";
+    versions.textContent = tr("viewVersions");
+    versions.addEventListener("click", () => void showVersionList(pkg));
+    const authors = document.createElement("span");
+    authors.className = "detail-authors";
+    authors.textContent = (pkg.authors || []).join(", ") || "-";
+    heading.append(title, versions, id, authors);
+
+    // 事实、依赖/推荐、兼容性共用一个 <dl>：一行一项，标签就是分组标题。
+    const block = document.createElement("dl");
+    block.className = "detail-block";
+    if (pkg.issues?.length) appendFact(block, tr("dataIssuesLabel"), pkg.issues.join("; "));
+    appendFact(block, tr("license"), pkg.license || tr("none"));
+    appendFact(block, tr("categoryLabel"), categoryText(pkg.category));
+    appendFact(block, tr("assets"), (pkg.install_assets || []).join(", ") || tr("none"));
+    appendFact(block, tr("repository"), pkg.repository || tr("none"));
+    if (pkg.private) appendFact(block, tr("developerServers"), `${pkg.server_name} · ${pkg.server_url}`);
+
+    appendGroupLabel(block, tr("dependencies").toUpperCase(), pkg.dependencies?.length ? "" : tr("none"));
+    for (const item of pkg.dependencies || []) {
+        appendFact(block, item.id, item.version);
+    }
+
+    // 整合包的成员单列一段：它们不是依赖边，但对这个包来说一样是"装上就要在盘上"的东西。
+    if (isPackPackage(pkg)) {
+        appendGroupLabel(block, tr("packMembers").toUpperCase(), pkg.members?.length ? "" : tr("none"));
+        for (const item of pkg.members || []) {
+            const member = state.packages.find((candidate) => candidate.id === item.id);
+            appendFact(block, member ? packageLabel(member) : item.id, item.version);
+        }
+    }
+
+    appendGroupLabel(block, tr("companions").toUpperCase(), pkg.companions?.length ? "" : tr("none"));
+    for (const item of pkg.companions || []) {
+        const companion = state.packages.find((candidate) => candidate.id === item.id);
+        appendFact(block, companion ? packageLabel(companion) : item.id, item.version);
+    }
+
+    appendGroupLabel(block, tr("recommendations").toUpperCase(), pkg.recommendations?.length ? "" : tr("none"));
+    for (const packageId of pkg.recommendations || []) {
+        const recommended = state.packages.find((candidate) => candidate.id === packageId);
+        const label = recommended ? packageLabel(recommended) : packageId;
+        // 认不出这个包时标签就等于 id，别再写第二遍。
+        appendFact(block, label, label === packageId ? "" : packageId);
+    }
+
+    appendCompatibility(block, pkg, verdict);
+
+    // 说明默认收起：正文照常读取，展开才看。
+    const readmeDetails = document.createElement("details");
+    readmeDetails.className = "detail-readme";
+    const summary = document.createElement("summary");
+    summary.textContent = tr("readmeTitle");
+    const readmeBody = document.createElement("div");
+    readmeBody.className = "readme-body";
+    readmeDetails.append(summary, readmeBody);
+    const cached = state.readmes.get(pkg.id);
+    if (pkg.private) {
+        const privateNotice = document.createElement("div");
+        privateNotice.className = "readme-status";
+        privateNotice.textContent = `${tr("privateDistribution")} · ${pkg.server_name}`;
+        readmeBody.append(privateNotice);
+    } else if (state.readmeLoading.has(pkg.id)) {
+        const loading = document.createElement("div");
+        loading.className = "readme-status";
+        const spinner = document.createElement("span");
+        spinner.className = "loader";
+        const label = document.createElement("span");
+        label.textContent = tr("loadingReadme");
+        loading.append(spinner, label);
+        readmeBody.append(loading);
+    } else if (cached?.error) {
+        const failure = document.createElement("div");
+        failure.className = "readme-status error";
+        const message = document.createElement("span");
+        message.textContent = cached.error;
+        const retry = document.createElement("button");
+        retry.className = "secondary-button";
+        retry.type = "button";
+        retry.textContent = tr("retry");
+        retry.addEventListener("click", () => loadPackageReadme(pkg.id, true));
+        failure.append(message, retry);
+        readmeBody.append(failure);
+    } else if (cached?.html) {
+        readmeBody.append(sanitizeReadmeHtml(cached.html, pkg.id));
+    } else {
+        const pending = document.createElement("div");
+        pending.className = "readme-status";
+        pending.textContent = tr("loadingReadme");
+        readmeBody.append(pending);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "detail-actions";
+    const repo = document.createElement("button");
+    repo.className = "secondary-button";
+    repo.type = "button";
+    repo.textContent = tr("repositoryAction");
+    repo.hidden = Boolean(pkg.private);
+    repo.addEventListener("click", () => openUrl(pkg.repository_url));
+    const remove = document.createElement("button");
+    remove.className = "danger-button";
+    remove.type = "button";
+    remove.textContent = tr("remove");
+    remove.disabled = !packageInstalled(pkg) || queueActive();
+    remove.addEventListener("click", () => confirmRemove(pkg));
+    const install = document.createElement("button");
+    install.className = "primary-button";
+    install.type = "button";
+    install.textContent = packageInstalled(pkg) ? tr("update") : tr("install");
+    install.disabled = !packageEligible(pkg);
+    install.addEventListener("click", () => beginInstall([pkg.id]));
+    actions.append(repo, remove, install);
+
+    panel.append(topline, heading, actions, readmeDetails, block);
+}
+
+/**
+ * 拉目录并重画。
+ *
+ * 读数归数据层（`catalog` 那个 key）：后端算完写进数据层，读数由推送过来。
+ * 这里只负责**这次操作的界面状态** —— 连接中 / 连接失败 / 连上了，**不能等推送来收尾**：
+ * 目录没变（或这次没读出来）的时候根本不会有推送，那就永远停在「正在连接」。
+ */
+async function loadCatalog(refresh = false) {
+    const button = $("#refresh-catalog");
+    button.disabled = true;
+    const privateRefresh = loadDeveloperServers();
+    state.catalogLoading = true;
+    renderCatalog();
+    setRegistryState("loading", tr("connecting"));
+    setStatus(tr("loading"));
+    try {
+        // 显式刷新让后端现去拉索引；其余场合用缓存那份。两条都会把读数写进数据层。
+        const result = await callApi("load_catalog", refresh);
+        if (!result.ok) {
+            // 另一条加载还在路上：这次的收尾交给它，别把界面判成失败。
+            if (result.code === "catalog_busy") return;
+            state.catalogLoading = false;
+            renderCatalog();
+            setRegistryState("error", tr("connectionFailed"));
+            resultError(result, "catalogError");
+            return;
+        }
+        finishCatalogLoad(result);
+    } catch (error) {
+        state.catalogLoading = false;
+        renderCatalog();
+        setRegistryState("error", tr("connectionFailed"));
+        resultError({message: String(error)}, "catalogError");
+    } finally {
+        await privateRefresh;
+        button.disabled = false;
+    }
+}
+
+/** 「查看版本与兼容性」：索引里带来的全部可安装版本，每一版带上判定与兼容性来源。 */
+async function showVersionList(pkg) {
+    const body = document.createElement("div");
+    body.className = "modal-versions";
+    const releases = packageReleases(pkg);
+    if (!releases.length) {
+        const empty = document.createElement("p");
+        empty.textContent = tr("none");
+        body.append(empty);
+    }
+    const installed = packageInstalled(pkg);
+    for (const release of releases) {
+        const line = document.createElement("div");
+        line.className = "version-line";
+        const version = document.createElement("b");
+        version.textContent = versionWithSource(pkg, release.version);
+        const verdict = String(release.verdict || "");
+        const chip = document.createElement("span");
+        chip.className = `state-chip ${verdictClass(verdict)}`.trim();
+        chip.textContent = verdictLabel(verdict) || tr("unknownState");
+        line.append(version, chip);
+        if (installed && String(installed.version) === String(release.version)) {
+            const mark = document.createElement("span");
+            mark.className = "plan-skipped-mark";
+            mark.textContent = tr("installedState");
+            line.append(mark);
+        }
+        body.append(line);
+    }
+    await showModal({
+        kicker: packageLabel(pkg),
+        title: tr("versionListTitle"),
+        body,
+        confirmText: tr("close"),
+    });
+}
+
+/** 目录这次加载收尾：收掉「连接中」、置好注册表状态，并认领磁盘上已有的模组。 */
+function finishCatalogLoad(result) {
+    state.catalogLoading = false;
+    state.batch.clear();
+    if (!state.packages.some((pkg) => pkg.id === state.selectedId)) state.selectedId = null;
+    setRegistryState("ready", tr("connected"));
+    setStatus(
+        tr("ready", {count: state.packages.length}),
+        "ready",
+        result?.source || dataValue("catalog")?.source || "",
+    );
+    renderCatalog();
+    renderInstalled();
+    // 目录回来了才谈得上认领：磁盘上已有的模组要能对上注册表里的包。
+    void claimExistingMods();
+}
+
+/** 兼容性：详情块的最后一段。逐轴结果由后端算好（`axes`），这里只显示声明、本机值、过没过。 */
+function appendCompatibility(block, pkg, verdict) {
+    appendGroupLabel(block, tr("compatibilityTitle").toUpperCase());
+    const release = packageReleases(pkg).find((item) => item.version === pkg.release?.version);
+    const addFact = (label, value, tone = "") => appendFact(block, label, value, tone);
+
+    if (pkg.category === "translation") {
+        addFact(tr("compatibilityTitle"), tr("compatibilityTranslation"));
+    } else {
+        for (const axis of release?.axes || []) {
+            const label = axisLabel(axis.id);
+            const declared = axis.declared || tr("compatibilityNotDeclared");
+            const local = axis.local ? tr("compatibilityLocal", {version: axis.local}) : tr("compatibilityLocalUnknown");
+            const tone = axis.satisfied === true ? "pass" : axis.satisfied === false ? "fail" : "";
+            addFact(label, `${declared} · ${local}`, tone);
+        }
+    }
+
+    const source = releaseCompatibility(pkg, pkg.release?.version);
+    if (source?.source === "inherited") {
+        addFact(tr("compatibilityVersionLabel"), tr("compatibilityStarNote"));
+    }
+    // 兼容是「默认状态」，不再专门写一行；只有未知/不兼容才把它摆出来。
+    if (verdict === VERDICT_UNKNOWN || verdict === VERDICT_INCOMPATIBLE) {
+        addFact(tr("compatibilityVerdictLabel"), verdictLabel(verdict),
+            verdict === VERDICT_INCOMPATIBLE ? "fail" : "");
+    }
+    if (state.environment?.environment?.state === "conflict") {
+        addFact(tr("compatibilityEnvironmentLabel"), environmentConflictText(), "fail");
+    }
+}
+
+const README_TAGS = new Set([
+    "A", "ARTICLE", "BLOCKQUOTE", "BR", "CODE", "DEL", "DETAILS", "DIV", "EM",
+    "H1", "H2", "H3", "H4", "H5", "H6", "HR", "IMG", "KBD", "LI", "OL", "P",
+    "PRE", "S", "SECTION", "SPAN", "STRONG", "SUB", "SUMMARY", "SUP", "TABLE",
+    "TBODY", "TD", "TH", "THEAD", "TR", "UL",
+]);
+const README_DROP_TAGS = new Set([
+    "BASE", "BUTTON", "EMBED", "FORM", "IFRAME", "INPUT", "LINK", "META", "OBJECT",
+    "SCRIPT", "STYLE", "SVG", "TEMPLATE", "TEXTAREA",
+]);
+
+function readmeHttpsUrl(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" ? url : null;
+    } catch (_error) {
+        return null;
+    }
+}
+
+function readmeImageUrl(value) {
+    const url = readmeHttpsUrl(value);
+    if (!url) return null;
+    const host = url.hostname.toLowerCase();
+    return host === "github.com" || host.endsWith(".githubusercontent.com") ? url : null;
+}
+
+function sanitizeReadmeHtml(html, packageId) {
+    const parsed = new DOMParser().parseFromString(String(html || ""), "text/html");
+    const output = document.createElement("article");
+    output.className = "readme-content";
+
+    function clean(node) {
+        if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent || "");
+        if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
+        if (README_DROP_TAGS.has(node.tagName)) return document.createDocumentFragment();
+
+        const children = document.createDocumentFragment();
+        for (const child of [...node.childNodes]) children.append(clean(child));
+        if (!README_TAGS.has(node.tagName)) return children;
+
+        const element = document.createElement(node.tagName.toLowerCase());
+        if (node.hasAttribute("dir") && ["auto", "ltr", "rtl"].includes(node.getAttribute("dir"))) {
+            element.setAttribute("dir", node.getAttribute("dir"));
+        }
+        if (node.hasAttribute("id") && /^user-content-[A-Za-z0-9_.:-]+$/.test(node.id)) {
+            element.id = node.id;
+        }
+        if (node.tagName === "A") {
+            const href = node.getAttribute("href") || "";
+            if (href.startsWith("#") || readmeHttpsUrl(href)) element.setAttribute("href", href);
+            if (node.hasAttribute("title")) element.title = node.getAttribute("title").slice(0, 512);
+        }
+        if (node.tagName === "IMG") {
+            const source = readmeImageUrl(node.getAttribute("src") || "");
+            if (!source) return children;
+            element.src = source.href;
+            element.alt = (node.getAttribute("alt") || "").slice(0, 1024);
+            element.loading = "lazy";
+            element.referrerPolicy = "no-referrer";
+        }
+        if (["TD", "TH"].includes(node.tagName)) {
+            for (const attribute of ["colspan", "rowspan"]) {
+                const value = Number(node.getAttribute(attribute));
+                if (Number.isInteger(value) && value > 0 && value <= 100) element.setAttribute(attribute, String(value));
+            }
+        }
+        if (node.tagName === "DETAILS" && node.hasAttribute("open")) element.open = true;
+        element.append(children);
+        return element;
+    }
+
+    for (const child of [...parsed.body.childNodes]) output.append(clean(child));
+    output.addEventListener("click", (event) => {
+        const anchor = event.target.closest?.("a[href]");
+        if (!anchor || !output.contains(anchor)) return;
+        event.preventDefault();
+        const href = anchor.getAttribute("href");
+        if (href.startsWith("#")) {
+            const targetId = href.slice(1);
+            if (targetId) output.querySelector(`#${CSS.escape(targetId)}`)?.scrollIntoView({block: "start"});
+            return;
+        }
+        void callApi("open_readme_link", packageId, href).then((result) => {
+            if (!result.ok) resultError(result);
+        });
+    });
+    return output;
+}
+
+async function loadPackageReadme(packageId, refresh = false) {
+    if (state.readmeLoading.has(packageId)) return;
+    if (!refresh && state.readmes.get(packageId)?.html) return;
+    state.readmeLoading.add(packageId);
+    if (state.selectedId === packageId) renderDetail();
+    try {
+        const result = await callApi("get_package_readme", packageId, refresh);
+        if (!result.ok) {
+            state.readmes.set(packageId, {
+                error: result.message || tr("readmeFailed"),
+            });
+            return;
+        }
+        state.readmes.set(packageId, {
+            html: result.html,
+            pageUrl: result.page_url,
+        });
+    } catch (error) {
+        state.readmes.set(packageId, {error: String(error)});
+    } finally {
+        state.readmeLoading.delete(packageId);
+        if (state.selectedId === packageId) renderDetail();
+    }
+}
