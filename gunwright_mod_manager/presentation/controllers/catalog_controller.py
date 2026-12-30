@@ -29,7 +29,12 @@ from ...domain.compatibility import (
     loader_table_decision,
     release_verdict,
 )
-from ...domain.errors import CatalogBusyError, ModManagerError, ModToggleError
+from ...domain.errors import (
+    CatalogBusyError,
+    ModManagerError,
+    ModToggleError,
+    RegistryNotConfiguredError,
+)
 from ...domain.models import RegistryPackage, ReleaseInfo
 from ...domain.semver import Version
 from ...infrastructure.config import effective_game_path, effective_index_url
@@ -80,7 +85,8 @@ class CatalogController(ApiController):
         try:
             payload = self._build_catalog(refresh)
         except (ModManagerError, OSError, ValueError) as exc:
-            return self._failure(exc, code="catalog_load_failed")
+            code = "registry_not_configured" if isinstance(exc, RegistryNotConfiguredError) else "catalog_load_failed"
+            return self._failure(exc, code=code)
         finally:
             self._catalog_lock.release()
         self.data.publish(KEY_CATALOG, payload)

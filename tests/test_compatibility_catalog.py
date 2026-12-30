@@ -333,6 +333,22 @@ class CatalogVerdictTests(unittest.TestCase):
         self.assertEqual(result["code"], "catalog_load_failed")
         self.assertIsNone(reading, "读不出来就不许往数据层写半份读数")
 
+    def test_an_unconfigured_index_reports_a_coded_error(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app_dir = root / "app"
+            ConfigStore(app_dir).save(
+                {"language": "zh", "game_path": str(game_dir(root)), "index_url": ""}
+            )
+            api = ClientApi("test", app_dir=app_dir, service_factory=lambda _p: ModManagerService(_p))
+            try:
+                result = api.load_catalog()
+            finally:
+                self._close(api)
+
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["code"], "registry_not_configured")
+
     def test_a_broken_entry_stays_listed_and_does_not_hide_the_others(self) -> None:
         """一条坏数据只让它自己标成不可用：别的包照常，坏的那条仍列在目录里并说明原因。"""
         good = json.loads(json.dumps(PACKAGE))
