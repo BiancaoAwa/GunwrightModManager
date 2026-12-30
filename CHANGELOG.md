@@ -7,6 +7,7 @@
 - feat(game): read the game version from the `demo0.2.9` marker in `GunwrightDemo_Data`
 - feat(userdata): resolve `{UserData}` to the LocalLow `Gunwright Beta` directory
 - feat(registry): report an unconfigured registry index URL as such
+- fix(registry): report an unconfigured index with a coded error, no traceback
 - feat(game): add game-path and game-version tests for the new locator
 
 ### Changed

@@ -7,7 +7,7 @@ from typing import Any, Sequence
 from urllib.parse import urlparse
 
 from .github import HttpClient
-from ..domain.errors import RegistryError
+from ..domain.errors import RegistryError, RegistryNotConfiguredError
 from ..domain.registry import Registry
 from ..utilities.urls import is_loopback_host
 
@@ -35,7 +35,7 @@ class RegistrySourceLoader:
     ) -> Registry:
         if not isinstance(source, Path) and not str(source).strip():
             # 这个分支默认留空（索引由用户或私有服务器提供），空地址要说到点子上。
-            raise RegistryError("registry index URL is not configured; fill it in Settings")
+            raise RegistryNotConfiguredError("registry index URL is not configured; fill it in Settings")
         if isinstance(source, Path):
             return self._load_directory(source, documents=documents)
         text = str(source)

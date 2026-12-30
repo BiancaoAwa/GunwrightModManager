@@ -6,6 +6,12 @@ class RegistryError(ModManagerError):
     pass
 
 
+class RegistryNotConfiguredError(RegistryError):
+    """The registry index URL is empty; the settings page is where it gets filled in."""
+
+    code = "registry_not_configured"
+
+
 class DownloadError(ModManagerError):
     pass
 
