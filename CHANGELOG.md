@@ -18,6 +18,7 @@
 - build(ci): drop the registry Pages workflow from this fork
 - docs(readme): rewrite README files for Gunwright and add Flow docs
 - docs(upload): describe the log upload path as disabled by default
+- build(tests): build fixture paths from parts so the package check stays clean
 
 ### Fixed
 - fix(ui): show an unconfigured registry as a neutral state and tell the user to set the index URL

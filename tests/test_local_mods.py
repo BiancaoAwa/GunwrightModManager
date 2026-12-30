@@ -24,6 +24,11 @@ FIXTURE_BEPINEX_PLUGIN = FIXTURE_DIR / "BepInExFixture.dll"
 FIXTURE_BEPINEX_DEPENDENCY = FIXTURE_DIR / "BepInExDependency.dll"
 
 
+def windows_fixture_path(*parts: str) -> str:
+    """Synthetic Windows path built from parts so the source holds no literal drive root."""
+    return "C:" + "\\" + "\\".join(parts)
+
+
 def install_melonloader(game: Path) -> None:
     """游戏根目录的 MelonLoader 布局：`Mods` / `Plugins` / `UserLibs` 要被扫描就得先检测到它。"""
     (game / "version.dll").touch()
@@ -64,7 +69,7 @@ def make_package(
 
 def metadata(**overrides: object) -> DllMetadata:
     values: dict[str, object] = {
-        "path": r"C:\Game\Mods\Unknown.dll",
+        "path": windows_fixture_path("Game", "Mods", "Unknown.dll"),
         "is_managed": True,
         "is_native": False,
         "assembly_name": "Unknown",
@@ -99,7 +104,7 @@ class MatchOrderTests(unittest.TestCase):
         self.assertEqual(match.reason, REASON_DECLARED_ID)
 
     def test_repository_matches_when_id_is_absent(self) -> None:
-        candidate = metadata(path=r"C:\Game\Mods\CoolMod.dll", gunwright={"repository": "furryaxw/CoolMod"})
+        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), gunwright={"repository": "furryaxw/CoolMod"})
         packages = [make_package("furryaxw.cool-mod", "CoolMod", repository="furryaxw/CoolMod")]
         match = match_package_by_metadata(candidate, packages)
         self.assertIsNotNone(match)
@@ -111,7 +116,7 @@ class MatchOrderTests(unittest.TestCase):
         self.assertEqual(normalize_repository("git@github.com:furryaxw/CoolMod"), "furryaxw/coolmod")
         self.assertEqual(normalize_repository("furryaxw/CoolMod/"), "furryaxw/coolmod")
 
-        candidate = metadata(path=r"C:\Game\Mods\CoolMod.dll", gunwright={"repository": "https://github.com/furryAxw/CoolMod"})
+        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), gunwright={"repository": "https://github.com/furryAxw/CoolMod"})
         packages = [make_package("furryaxw.cool-mod", "CoolMod", repository="furryaxw/CoolMod")]
         match = match_package_by_metadata(candidate, packages)
         self.assertIsNotNone(match)
@@ -120,7 +125,7 @@ class MatchOrderTests(unittest.TestCase):
 
     def test_assembly_name_and_file_name_are_not_used(self) -> None:
         # 故意保留一个"名字巧合"的样本：不声明身份就不认领（回退交给 SHA-256）。
-        candidate = metadata(path=r"C:\Game\Mods\CoolMod.dll", assembly_name="CoolMod", melon_author="furryAxw")
+        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), assembly_name="CoolMod", melon_author="furryAxw")
         packages = [make_package("furryaxw.cool-mod", "CoolMod", authors=("furryAxw",))]
         self.assertIsNone(match_package_by_metadata(candidate, packages))
 

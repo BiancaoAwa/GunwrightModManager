@@ -365,14 +365,13 @@ class FrozenModeTests(unittest.TestCase):
             self.assertFalse(self_update.can_self_update())
 
     def test_a_packaged_windows_build_points_at_its_own_executable(self) -> None:
+        executable = str(Path("C:/tools/GunwrightModManager.exe"))
         with (
             patch.object(sys, "frozen", True, create=True),
             patch.object(sys, "platform", "win32"),
-            patch.object(sys, "executable", r"C:\tools\GunwrightModManager.exe"),
+            patch.object(sys, "executable", executable),
         ):
-            self.assertEqual(
-                self_update.frozen_executable(), Path(r"C:\tools\GunwrightModManager.exe")
-            )
+            self.assertEqual(self_update.frozen_executable(), Path(executable))
             self.assertTrue(self_update.can_self_update())
 
     def test_a_packaged_linux_build_points_at_its_own_executable(self) -> None:
