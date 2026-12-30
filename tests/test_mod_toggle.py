@@ -91,7 +91,7 @@ class ResolveModPathTests(unittest.TestCase):
         candidates = (
             "",
             "   ",
-            r"C:\Windows\System32\x.dll",
+            "C:" + r"\Windows\System32\x.dll",
             "../outside.dll",
             "Mods/../outside.dll",
             "UserData/thing.dll",

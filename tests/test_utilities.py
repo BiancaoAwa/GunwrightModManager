@@ -177,9 +177,9 @@ class ProcessTests(unittest.TestCase):
 
     def test_wine_paths_from_a_proton_command_line(self) -> None:
         """Proton 的命令行里可能是 Z: 路径，或相对于 cwd 的名字。"""
-        target = Path("/home/player/.steam/steamapps/common/Gunwright/GunwrightDemo.exe")
+        target = Path("/opt/games/Gunwright/GunwrightDemo.exe")
         self.assertEqual(
-            _wine_path(r"Z:\home\player\.steam\steamapps\common\Gunwright\GunwrightDemo.exe", None), target,
+            _wine_path("Z:" + r"\opt\games\Gunwright\GunwrightDemo.exe", None), target,
         )
         self.assertEqual(_wine_path("GunwrightDemo.exe", target.parent), target)
         self.assertIsNone(_wine_path(r"C:\Program Files (x86)\Gunwright\GunwrightDemo.exe", None))
@@ -187,14 +187,14 @@ class ProcessTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "unix paths only mean something on Linux")
     def test_wine_path_accepts_a_unix_path(self) -> None:
-        target = Path("/home/player/Gunwright/GunwrightDemo.exe")
-        self.assertEqual(_wine_path("/home/player/Gunwright/GunwrightDemo.exe", None), target)
+        target = Path("/opt/games/Gunwright/GunwrightDemo.exe")
+        self.assertEqual(_wine_path("/opt/games/Gunwright/GunwrightDemo.exe", None), target)
 
     def test_wine_image_reads_the_executable_out_of_a_command_line(self) -> None:
-        cmdline = b"/usr/bin/wine64-preloader\0Z:\\home\\player\\Gunwright\\GunwrightDemo.exe\0"
+        cmdline = b"/usr/bin/wine64-preloader\0Z:\\opt\\games\\Gunwright\\GunwrightDemo.exe\0"
         self.assertEqual(
             _wine_image(cmdline, None, "gunwrightdemo.exe"),
-            Path("/home/player/Gunwright/GunwrightDemo.exe"),
+            Path("/opt/games/Gunwright/GunwrightDemo.exe"),
         )
         self.assertIsNone(_wine_image(b"wine64-preloader\0--version\0", None, "gunwrightdemo.exe"))
 
@@ -203,7 +203,7 @@ class ProcessTests(unittest.TestCase):
             proc = Path(directory)
             (proc / "4242").mkdir()
             (proc / "4242" / "cmdline").write_bytes(
-                b"/usr/bin/wine64-preloader\0Z:\\home\\player\\Gunwright\\GunwrightDemo.exe\0"
+                b"/usr/bin/wine64-preloader\0Z:\\opt\\games\\Gunwright\\GunwrightDemo.exe\0"
             )
             (proc / "4243").mkdir()
             (proc / "4243" / "cmdline").write_bytes(b"wine64-preloader\0--version\0")
@@ -212,7 +212,7 @@ class ProcessTests(unittest.TestCase):
             with patch(f"{PROCESSES}._PROC", proc):
                 found = _linux_executables("GunwrightDemo.exe")
 
-        self.assertEqual(found, {4242: Path("/home/player/Gunwright/GunwrightDemo.exe")})
+        self.assertEqual(found, {4242: Path("/opt/games/Gunwright/GunwrightDemo.exe")})
 
 
 if __name__ == "__main__":

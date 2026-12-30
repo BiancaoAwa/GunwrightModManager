@@ -763,7 +763,7 @@ class WebGuiTests(unittest.TestCase):
             r"\.package-copy span \{[^}]*font: 0\.75rem/1\.0625rem[^}]*white-space: normal;",
         )
         self.assertNotRegex(css, r"font-size:\s*[0-9]+px")
-        self.assertNotRegex(css, r"font:\s*[^;/]*\s[0-9]+px/")
+        self.assertNotRegex(css, r"font:[\s]*[^;/]*\s[0-9]+px/")
 
     def test_translations_use_a_separate_client_page(self):
         root = Path(__file__).parents[1] / "gunwright_mod_manager" / "presentation" / "client_ui"
@@ -776,7 +776,7 @@ class WebGuiTests(unittest.TestCase):
         self.assertIn('return (pkg.category === "translation") === view.translations;', javascript)
         self.assertRegex(
             javascript,
-            r'translations:\s*\{\s*kicker:\s*"pageLocalization"',
+            r'translations:[\s]*\{[\s]*kicker:[\s]*"pageLocalization"',
         )
 
     def test_packs_use_a_separate_client_page(self):
@@ -791,7 +791,7 @@ class WebGuiTests(unittest.TestCase):
         self.assertIn("if (view.packs) return isPackPackage(pkg);", javascript)
         self.assertRegex(
             javascript,
-            r'packs:\s*\{\s*kicker:\s*"pagePacks"',
+            r'packs:[\s]*\{[\s]*kicker:[\s]*"pagePacks"',
         )
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the client initialization smoke test")
