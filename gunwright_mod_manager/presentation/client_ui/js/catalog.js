@@ -534,7 +534,12 @@ async function loadCatalog(refresh = false) {
             if (result.code === "catalog_busy") return;
             state.catalogLoading = false;
             renderCatalog();
-            setRegistryState("error", tr("connectionFailed"));
+            // 索引地址没填不是连接失败：用中性状态，引导去设置里填。
+            if (result.code === "registry_not_configured") {
+                setRegistryState("idle", tr("registryUnconfigured"));
+            } else {
+                setRegistryState("error", tr("connectionFailed"));
+            }
             resultError(result, "catalogError");
             return;
         }

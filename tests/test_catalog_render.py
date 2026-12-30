@@ -221,6 +221,31 @@ class CatalogRenderHarnessTests(unittest.TestCase):
         self.assertFalse(load["loading"], "「连接中」要收掉")
         self.assertIn("connected", load["state"].lower(), load)
 
+    def test_an_unconfigured_registry_is_not_shown_as_a_connection_failure(self) -> None:
+        result = self._render(
+            action="load_catalog",
+            catalog_result={
+                "ok": False,
+                "code": "registry_not_configured",
+                "message": "registry index URL is not configured; fill it in Settings",
+            },
+        )
+
+        load = result["catalogLoad"]
+        self.assertEqual(load["state"], "Registry not configured", load)
+        self.assertNotIn("error", load["stateClass"], load)
+        self.assertFalse(load["loading"], load)
+
+    def test_a_registry_failure_still_reads_as_a_connection_failure(self) -> None:
+        result = self._render(
+            action="load_catalog",
+            catalog_result={"ok": False, "code": "catalog_load_failed", "message": "HTTP 500"},
+        )
+
+        load = result["catalogLoad"]
+        self.assertEqual(load["state"], "Registry connection failed", load)
+        self.assertIn("error", load["stateClass"], load)
+
     def test_a_package_with_only_incompatible_releases_is_hidden(self) -> None:
         payload = {
             "packages": [

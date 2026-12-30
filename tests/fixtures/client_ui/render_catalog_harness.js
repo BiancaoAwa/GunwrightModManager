@@ -195,7 +195,7 @@ sandbox.globalThis = sandbox;
 // `core.js` 自己声明了 `callApi`（走 `window.pywebview.api`），所以真调用要有假桥。
 sandbox.pywebview = {
     api: {
-        load_catalog: async () => ({ok: true, source: "test-index", count: 1}),
+        load_catalog: async () => payload.catalog_result || {ok: true, source: "test-index", count: 1},
     },
 };
 
@@ -336,6 +336,7 @@ if (payload.action === "load_catalog") {
         vm.runInContext("loadCatalog(false)", context),
     ).then(() => ({
         state: elements["#registry-state-text"].textContent,
+        stateClass: elements["#registry-state"].className,
         loading: Boolean(sandbox.__state.catalogLoading),
     }));
 }

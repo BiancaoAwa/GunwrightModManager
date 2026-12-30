@@ -19,6 +19,9 @@
 - docs(readme): rewrite README files for Gunwright and add Flow docs
 - docs(upload): describe the log upload path as disabled by default
 
+### Fixed
+- fix(ui): show an unconfigured registry as a neutral state and tell the user to set the index URL
+
 ### Removed
 - refactor(ui): remove upstream sponsorship links from the about page and bootstrap
 - chore(upload): stop sending logs to the upstream paste service by default
