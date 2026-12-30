@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="dark"/>
+    <meta name="theme-color" content="#101213"/>
+    <title>GunwrightModManager</title>
+    <link rel="icon" type="image/png" href="./app-icon.png"/>
+    <link rel="stylesheet" href="./app.css"/>
+    <script src="./js/i18n.js" defer></script>
+    <script src="./js/core.js" defer></script>
+    <script src="./js/data.js" defer></script>
+    <script src="./js/compatibility.js" defer></script>
+    <script src="./js/catalog.js" defer></script>
+    <script src="./js/installs.js" defer></script>
+    <script src="./js/private_servers.js" defer></script>
+    <script src="./js/settings.js" defer></script>
+    <script src="./js/logs.js" defer></script>
+    <script src="./js/diagnosis.js" defer></script>
+    <script src="./js/modloaders.js" defer></script>
+    <script src="./js/business.js" defer></script>
+    <script src="./js/dialogs.js" defer></script>
+    <script src="./js/main.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-line" aria-hidden="true"></span>
+            <div class="brand-copy">
+                <strong>GUNWRIGHT</strong>
+                <span>MOD MANAGER</span>
+            </div>
+        </div>
+
+        <nav class="primary-nav" aria-label="主导航" data-i18n-aria="primaryNav">
+            <button class="nav-item active" type="button" data-page-target="installed">
+                <span class="nav-index">01</span><span data-i18n="installed">已安装</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="catalog">
+                <span class="nav-index">02</span><span data-i18n="catalog">模组目录</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="packs">
+                <span class="nav-index">03</span><span data-i18n="packs">整合包</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="modloaders">
+                <span class="nav-index">04</span><span data-i18n="modloaders">加载器</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="translations">
+                <span class="nav-index">05</span><span data-i18n="translations">翻译</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="downloads">
+                <span class="nav-index">06</span><span data-i18n="downloads">下载队列</span>
+                <b id="queue-badge" hidden>0</b>
+            </button>
+            <button class="nav-item" type="button" data-page-target="diagnosis">
+                <span class="nav-index">07</span><span data-i18n="diagnosis">错误修复</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="settings">
+                <span class="nav-index">08</span><span data-i18n="settings">设置</span>
+            </button>
+            <button class="nav-item" type="button" data-page-target="about">
+                <span class="nav-index">09</span><span data-i18n="about">关于</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <!-- 版本号与「为什么对不上」都留在这里；右下角 statusbar 只报健康状态。 -->
+            <div class="environment" id="environment">
+                <div class="environment-line" id="environment-gunwright">Gunwright -</div>
+                <div class="environment-loaders" id="environment-loaders"></div>
+                <button class="environment-install" id="environment-install-loader"
+                        type="button" data-i18n="installLoaderLink" hidden>安装加载器
+                </button>
+                <div class="environment-line environment-note" id="environment-note" hidden></div>
+            </div>
+            <label class="language-control">
+                <span data-i18n="language">界面语言</span>
+                <select id="language-select">
+                    <option value="auto" data-i18n="languageAuto">跟随系统</option>
+                    <option value="zh">中文</option>
+                    <option value="en">English</option>
+                </select>
+            </label>
+            <div class="registry-state" id="registry-state">
+                <span class="state-dot" aria-hidden="true"></span>
+                <span id="registry-state-text" data-i18n="connecting">正在连接</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="page-header">
+            <div>
+                <p class="page-kicker" id="page-kicker" data-i18n="pageInstallation">安装</p>
+                <h1 id="page-title" data-i18n="installedTitle">安装管理</h1>
+                <p id="page-subtitle">—</p>
+            </div>
+            <div class="header-actions" id="header-actions">
+                <button class="secondary-button" id="refresh-catalog" type="button" data-i18n="refresh">刷新</button>
+            </div>
+        </header>
+
+        <section class="page active" id="page-installed" data-page="installed">
+            <div class="list-toolbar">
+                <span id="installed-count">0</span>
+                <!-- 行上的两种点击都不是自明的：说清双击去哪儿、右键做什么。 -->
+                <span class="list-hint" data-i18n="installedRowHint">双击打开模组目录 · 右键多选</span>
+                <div class="filter-chips" role="group" data-i18n-aria="installedFilter">
+                    <button class="filter-chip" type="button" id="installed-filter-all"
+                            data-installed-filter="all" data-i18n="installedFilterAll">全部
+                    </button>
+                    <button class="filter-chip" type="button" id="installed-filter-enabled"
+                            data-installed-filter="enabled" data-i18n="installedFilterEnabled">已启用
+                    </button>
+                    <button class="filter-chip" type="button" id="installed-filter-disabled"
+                            data-installed-filter="disabled" data-i18n="installedFilterDisabled">已禁用
+                    </button>
+                    <button class="filter-chip" type="button" id="installed-filter-outdated"
+                            data-installed-filter="outdated" data-i18n="installedFilterOutdated">有更新
+                    </button>
+                    <button class="filter-chip" type="button" id="installed-filter-incompatible"
+                            data-installed-filter="incompatible" data-i18n="installedFilterIncompatible">不兼容
+                    </button>
+                </div>
+            </div>
+            <div class="data-list" id="installed-list"></div>
+            <div class="selection-anchor">
+                <div class="selection-bar" id="installed-selection-bar" hidden>
+                    <span class="selection-count" id="installed-selection"></span>
+                    <button class="secondary-button" id="update-selected" type="button" data-i18n="update" disabled>更新
+                    </button>
+                    <button class="secondary-button" id="enable-selected" type="button" data-i18n="enableMod" disabled>
+                        启用
+                    </button>
+                    <button class="secondary-button" id="disable-selected" type="button" data-i18n="disableMod" disabled>
+                        禁用
+                    </button>
+                    <button class="danger-button" id="remove-selected" type="button" data-i18n="remove" disabled>卸载
+                    </button>
+                    <button class="secondary-button" id="toggle-selection" type="button" data-i18n="selectAll"
+                            disabled>全选
+                    </button>
+                    <button class="secondary-button" id="invert-selection" type="button" data-i18n="invertSelection"
+                            disabled>反选
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-catalog" data-page="catalog" hidden>
+            <!-- 说明条在工具条上方；两者同属页头那一行，目录页网格只给「页头 + 工作区」两行。 -->
+            <div class="catalog-header">
+                <div class="catalog-notice" id="catalog-notice" hidden></div>
+
+                <div class="catalog-tools">
+                    <span class="result-count" id="catalog-count">0</span>
+                    <label class="search-control">
+                        <span class="visually-hidden" data-i18n="search">搜索</span>
+                        <input id="catalog-search" type="search" autocomplete="off"
+                               placeholder="搜索名称、作者或标签" data-i18n-placeholder="searchPlaceholder"/>
+                    </label>
+                    <label class="select-control">
+                        <span class="visually-hidden" data-i18n="category">分类</span>
+                        <select id="category-select">
+                            <option value="all" data-i18n="categoryAll">全部分类</option>
+                            <option value="gameplay" data-i18n="categoryGameplay">玩法</option>
+                            <option value="utility" data-i18n="categoryUtility">工具</option>
+                            <option value="library" data-i18n="categoryLibrary">依赖库</option>
+                            <option value="visual" data-i18n="categoryVisual">视觉</option>
+                            <option value="audio" data-i18n="categoryAudio">音频</option>
+                            <option value="other" data-i18n="categoryOther">其他</option>
+                        </select>
+                    </label>
+                    <label class="select-control sort-control">
+                        <span data-i18n="sort">排序</span>
+                        <select id="sort-select">
+                            <option value="name" data-i18n="sortName">名称</option>
+                            <option value="release" data-i18n="sortRelease">版本</option>
+                            <option value="category" data-i18n="sortCategory">分类</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="catalog-workspace">
+                <section class="package-list" id="package-list" aria-live="polite">
+                    <div class="loading-state"><span class="loader"></span><span
+                            data-i18n="loadingCatalog">正在加载目录</span></div>
+                </section>
+                <aside class="detail-panel" id="detail-panel">
+                    <div class="empty-detail">
+                        <strong data-i18n="nothingSelected">未选择模组</strong>
+                    </div>
+                </aside>
+                <!-- 右键行＝快速多选；底部浮动栏给批量动作（绝对定位，不占工作区的两列网格）。 -->
+                <div class="catalog-selection-anchor" data-selection-scope="catalog" hidden>
+                    <div class="selection-bar">
+                        <span class="selection-count" data-selection-count></span>
+                        <button class="primary-button" type="button" data-selection-action="install"
+                                data-i18n="install">安装
+                        </button>
+                        <button class="danger-button" type="button" data-selection-action="remove"
+                                data-i18n="remove">卸载
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="all"
+                                data-i18n="selectAll">全选
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="invert"
+                                data-i18n="invertSelection">反选
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="clear"
+                                data-i18n="clearSelection">取消选择
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-packs" data-page="packs" hidden>
+            <!-- 与模组目录同一套「工具条 + 列表 + 详情 + 浮动多选」，只是这一页整页都是整合包。 -->
+            <div class="catalog-header">
+                <div class="catalog-notice" id="packs-notice" hidden></div>
+
+                <div class="catalog-tools packs-tools">
+                    <span class="result-count" id="pack-count">0</span>
+                    <label class="search-control">
+                        <span class="visually-hidden" data-i18n="search">搜索</span>
+                        <input id="packs-search" type="search" autocomplete="off"
+                               placeholder="搜索整合包名称、作者或标签" data-i18n-placeholder="packSearchPlaceholder"/>
+                    </label>
+                    <label class="select-control sort-control">
+                        <span data-i18n="sort">排序</span>
+                        <select id="packs-sort">
+                            <option value="name" data-i18n="sortName">名称</option>
+                            <option value="release" data-i18n="sortRelease">版本</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="catalog-workspace">
+                <section class="package-list" id="pack-list" aria-live="polite"></section>
+                <aside class="detail-panel" id="pack-detail">
+                    <div class="empty-detail">
+                        <strong data-i18n="nothingSelected">未选择模组</strong>
+                    </div>
+                </aside>
+                <div class="catalog-selection-anchor" data-selection-scope="packs" hidden>
+                    <div class="selection-bar">
+                        <span class="selection-count" data-selection-count></span>
+                        <button class="primary-button" type="button" data-selection-action="install"
+                                data-i18n="install">安装
+                        </button>
+                        <button class="danger-button" type="button" data-selection-action="remove"
+                                data-i18n="remove">卸载
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="all"
+                                data-i18n="selectAll">全选
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="invert"
+                                data-i18n="invertSelection">反选
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="clear"
+                                data-i18n="clearSelection">取消选择
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-modloaders" data-page="modloaders" hidden>
+            <div class="list-toolbar">
+                <span id="modloader-count">0</span>
+                <!-- 「提供」那一块是这个页面存在的理由：说清每种可安装类型装到哪里。 -->
+                <span class="list-hint" data-i18n="modloaderHint">安装、更新或卸载加载器 · 每项的「提供」列出可安装类型与安装位置</span>
+            </div>
+            <section class="modloader-list" id="modloader-list" aria-live="polite"></section>
+        </section>
+
+        <section class="page" id="page-translations" data-page="translations" hidden>
+            <div class="catalog-tools translation-tools">
+                <span class="result-count" id="translation-count">0</span>
+                <label class="search-control">
+                    <span class="visually-hidden" data-i18n="search">搜索</span>
+                    <input id="translation-search" type="search" autocomplete="off"
+                           placeholder="搜索翻译包" data-i18n-placeholder="translationSearchPlaceholder"/>
+                </label>
+                <label class="select-control sort-control">
+                    <span data-i18n="sort">排序</span>
+                    <select id="translation-sort">
+                        <option value="name" data-i18n="sortName">名称</option>
+                        <option value="release" data-i18n="sortRelease">版本</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="catalog-workspace">
+                <section class="package-list" id="translation-list" aria-live="polite"></section>
+                <aside class="detail-panel" id="translation-detail">
+                    <div class="empty-detail">
+                        <strong data-i18n="nothingSelected">未选择模组</strong>
+                    </div>
+                </aside>
+                <div class="catalog-selection-anchor" data-selection-scope="translations" hidden>
+                    <div class="selection-bar">
+                        <span class="selection-count" data-selection-count></span>
+                        <button class="primary-button" type="button" data-selection-action="install"
+                                data-i18n="install">安装
+                        </button>
+                        <button class="danger-button" type="button" data-selection-action="remove"
+                                data-i18n="remove">卸载
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="all"
+                                data-i18n="selectAll">全选
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="invert"
+                                data-i18n="invertSelection">反选
+                        </button>
+                        <button class="secondary-button" type="button" data-selection-action="clear"
+                                data-i18n="clearSelection">取消选择
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-downloads" data-page="downloads" hidden>
+            <div class="list-toolbar">
+                <span id="download-count">0</span>
+                <button class="secondary-button" id="clear-completed" type="button" data-i18n="clearCompleted">
+                    清除成功
+                </button>
+            </div>
+            <div class="data-list" id="download-list"></div>
+        </section>
+
+        <section class="page" id="page-settings" data-page="settings" hidden>
+            <form class="settings-form" id="settings-form">
+                <div class="form-section">
+                    <div class="section-heading">
+                        <span>01</span>
+                        <div><strong data-i18n="gameLocation">游戏位置</strong><small>GUNWRIGHT</small></div>
+                    </div>
+                    <label class="field-label" for="game-path" data-i18n="gamePath">Gunwright 路径</label>
+                    <div class="field-command">
+                        <input id="game-path" name="game_path" type="text" autocomplete="off"/>
+                        <button class="secondary-button" id="browse-game-path" type="button" data-i18n="browse">浏览
+                        </button>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <div class="section-heading">
+                        <span>02</span>
+                        <div><strong data-i18n="textScale">文字大小</strong><small data-i18n="kickerAccessibility">辅助功能</small></div>
+                    </div>
+                    <label class="field-label" for="text-scale" data-i18n="textScale">文字大小</label>
+                    <div class="range-control">
+                        <input id="text-scale" name="text_scale" type="range" min="100" max="160" step="10"
+                               value="100"/>
+                        <output id="text-scale-value" for="text-scale">100%</output>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <div class="section-heading">
+                        <span>03</span>
+                        <div><strong data-i18n="debugMode">Debug 模式</strong><small data-i18n="kickerDiagnostics">诊断</small></div>
+                    </div>
+                    <label class="toggle-row" for="debug-mode">
+                        <span data-i18n="debugMode">Debug 模式</span>
+                        <input class="toggle-input" id="debug-mode" name="debug" type="checkbox"/>
+                    </label>
+                </div>
+                <div class="form-section">
+                    <div class="section-heading">
+                        <span>04</span>
+                        <div><strong data-i18n="registrySection">注册表</strong><small data-i18n="kickerIndexSource">索引来源</small></div>
+                    </div>
+                    <label class="field-label" for="index-url" data-i18n="indexUrl">索引目录（URL 或本地路径）</label>
+                    <input id="index-url" name="index_url" type="text" autocomplete="off"/>
+                </div>
+                <div class="form-section">
+                    <div class="section-heading">
+                        <span>05</span>
+                        <div><strong data-i18n="networkProxy">网络代理</strong><small data-i18n="kickerNetwork">网络与 GitHub</small></div>
+                    </div>
+                    <div class="field-stack proxy-setting">
+                        <label class="toggle-row" for="proxy-enabled">
+                            <span data-i18n="proxyEnabled">启用 HTTP/HTTPS 代理</span>
+                            <input class="toggle-input" id="proxy-enabled" name="proxy_enabled" type="checkbox"/>
+                        </label>
+                        <label class="field-label" for="proxy-url" data-i18n="proxyUrl">代理地址</label>
+                        <input id="proxy-url" name="proxy_url" type="url" inputmode="url" autocomplete="off"
+                               placeholder="http://127.0.0.1:7890"/>
+                    </div>
+                    <div class="field-stack proxy-setting">
+                        <label class="toggle-row" for="github-proxy-enabled">
+                            <span data-i18n="githubProxyEnabled">启用 GitHub 下载加速</span>
+                            <input class="toggle-input" id="github-proxy-enabled" name="github_proxy_enabled"
+                                   type="checkbox"/>
+                        </label>
+                        <label class="field-label" for="github-proxy-url" data-i18n="githubProxyUrl">加速前缀</label>
+                        <input id="github-proxy-url" name="github_proxy_url" type="url" inputmode="url"
+                               autocomplete="off"
+                               placeholder="https://gh-proxy.com/"/>
+                    </div>
+                </div>
+                <div class="form-section developer-server-section">
+                    <div class="section-heading">
+                        <span>06</span>
+                        <div><strong data-i18n="developerServers">开发者服务器</strong><small
+                                data-i18n="privateDistributionSubtitle">私有分发</small></div>
+                    </div>
+                    <div class="global-github-login">
+                        <div class="component-summary">
+                            <div><strong data-i18n="githubLogin">GitHub 登录</strong><span class="component-state"
+                                                                                           id="github-login-state" data-i18n="loggedOut">未登录</span>
+                            </div>
+                            <p data-i18n="githubDeviceHint">通过 GitHub Device Flow 登录，令牌只换取开发者服务器
+                                session。</p>
+                        </div>
+                        <button class="secondary-button" id="github-login-button" type="button" data-i18n="login">登录
+                        </button>
+                    </div>
+                    <div class="field-command developer-server-add">
+                        <input id="developer-server-url" type="url" inputmode="url" autocomplete="off"
+                               placeholder="http://127.0.0.1:8787" aria-label="开发者服务器地址"/>
+                        <button class="secondary-button" id="add-developer-server" type="button" data-i18n="addServer">
+                            添加服务器
+                        </button>
+                    </div>
+                    <div class="developer-server-list" id="developer-server-list"></div>
+                </div>
+            </form>
+        </section>
+
+        <section class="page" id="page-about" data-page="about" hidden>
+            <div class="about-layout">
+                <section class="about-identity">
+                    <p>GUNWRIGHT</p>
+                    <h2>Mod Manager</h2>
+                    <span>AGPL-3.0</span>
+                </section>
+                <dl class="about-facts">
+                    <div>
+                        <dt data-i18n="currentVersion">当前版本</dt>
+                        <dd id="current-version">-</dd>
+                    </div>
+                    <div>
+                        <dt data-i18n="latestVersion">最新版本</dt>
+                        <dd id="latest-version">-</dd>
+                    </div>
+                    <div>
+                        <dt data-i18n="repository">代码仓库</dt>
+                        <dd>BiancaoAwa/GunwrightModManager</dd>
+                    </div>
+                    <div>
+                        <dt data-i18n="registrySection">注册表</dt>
+                        <dd id="about-registry">—</dd>
+                    </div>
+                </dl>
+                <div class="about-actions">
+                    <button class="primary-button" id="manager-update" type="button" data-i18n="checkUpdate">检查更新
+                    </button>
+                    <button class="secondary-button" id="open-repository" type="button">GitHub</button>
+                    <button class="secondary-button" id="open-registry" type="button"
+                            data-i18n="openRegistry">打开注册表
+                    </button>
+                    <button class="secondary-button" id="open-manager-directory" type="button"
+                            data-i18n="openManagerDirectory">打开数据目录
+                    </button>
+                    <button class="secondary-button" id="open-game-directory" type="button"
+                            data-i18n="openGameDirectory">打开 Gunwright 目录
+                    </button>
+                    <button class="secondary-button" id="clear-http-cache" type="button"
+                            data-i18n="clearHttpCache">清空 HTTP 缓存
+                    </button>
+                    <button class="secondary-button" id="clear-all-cache" type="button"
+                            data-i18n="clearAllCache">清空全部缓存
+                    </button>
+                    <button class="secondary-button" id="clear-metadata-cache" type="button"
+                            data-i18n="clearMetadataCache">清空元数据缓存
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-diagnosis" data-page="diagnosis" hidden>
+            <!-- 两个入口并排：看不出问题在哪的时候，把日志交上去是第二条路。 -->
+            <div class="diagnosis-actions">
+                <button class="primary-button" id="run-diagnosis" type="button" data-i18n="runDiagnosis">诊断游戏错误
+                </button>
+                <button class="secondary-button" id="diagnosis-upload-logs" type="button"
+                        aria-haspopup="dialog" data-i18n="uploadLogs">上传日志
+                </button>
+                <span class="diagnosis-meta" id="diagnosis-meta"></span>
+            </div>
+            <div class="diagnosis-report" id="diagnosis-report" aria-live="polite"></div>
+        </section>
+
+        <footer class="statusbar">
+            <span class="status-mark" aria-hidden="true"></span>
+            <span id="status-text" data-i18n="statusStarting">正在启动</span>
+            <span class="game-state" id="game-state" hidden>
+                <span class="game-dot" aria-hidden="true"></span>
+                <span id="game-state-text"></span>
+                <button class="kill-button" id="kill-gunwright" type="button" data-i18n="killGunwright" hidden>结束游戏
+                </button>
+            </span>
+        </footer>
+    </main>
+</div>
+
+<div class="modal-layer" id="modal-layer" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <header>
+            <p id="modal-kicker" data-i18n="confirm">确认</p>
+            <h2 id="modal-title"></h2>
+            <button class="close-button" id="modal-close" type="button" aria-label="关闭" data-i18n-aria="close">×
+            </button>
+        </header>
+        <div class="modal-body" id="modal-body"></div>
+        <footer>
+            <span class="modal-status" id="modal-status" hidden aria-live="polite"></span>
+            <button class="secondary-button" id="modal-cancel" type="button" data-i18n="cancel">取消</button>
+            <button class="primary-button" id="modal-confirm" type="button" data-i18n="confirm">确认</button>
+        </footer>
+    </section>
+</div>
+
+<div class="toast-region" id="toast-region" aria-live="polite"></div>
+</body>
+</html>
