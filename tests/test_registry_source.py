@@ -87,8 +87,9 @@ class RegistrySourceTests(unittest.TestCase):
     def test_unconfigured_registry_source_is_reported_before_touching_the_disk(self):
         with TemporaryDirectory() as temporary:
             service = ModManagerService(Path(temporary))
-            with self.assertRaisesRegex(RegistryError, "not configured"):
+            with self.assertRaisesRegex(RegistryError, "not configured") as caught:
                 service.load_registry("")
+        self.assertEqual(getattr(caught.exception, "code", ""), "registry_not_configured")
 
     def test_settings_without_an_index_keep_the_source_empty(self):
         from gunwright_mod_manager.presentation.api_support import source_from_config
