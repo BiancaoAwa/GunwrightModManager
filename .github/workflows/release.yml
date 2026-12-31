@@ -182,13 +182,16 @@ jobs:
           TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id 2>/dev/null || true)"
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)"
           if [ -n "$release_id" ]; then
             is_draft="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq .draft)"
             if [ "$is_draft" != "true" ]; then
               echo "Release $TAG is already published; refusing to replace its assets" >&2
               exit 1
             fi
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
+              -F body=@release-notes.md \
+              --jq .id >/dev/null
           else
             gh api "repos/$GITHUB_REPOSITORY/releases" \
               -f tag_name="$TAG" \
