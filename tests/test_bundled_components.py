@@ -10,10 +10,11 @@ from gunwright_mod_manager.application.bundled_components import (
     MODHUB_DLL_NAME,
     bundled_resources_dir,
     ensure_bundled_components,
+    record_manager_entry,
 )
 from gunwright_mod_manager.application.local_import import BEPINEX_LOADER_ID
 from gunwright_mod_manager.application.service import ModManagerService
-from gunwright_mod_manager.infrastructure.manager_paths import state_file_path
+from gunwright_mod_manager.infrastructure.manager_paths import manager_path_file, state_file_path
 from gunwright_mod_manager.infrastructure.state import StateStore
 
 
@@ -59,6 +60,10 @@ class BundledComponentsTests(unittest.TestCase):
             self.assertIn("local.gunwright.modhub", state["packages"])
             self.assertEqual(state["packages"]["local.gunwright.modhub"]["version"], "0.1.0")
 
+            recorded = manager_path_file(game).read_text(encoding="utf-8").strip()
+            self.assertTrue(Path(recorded).is_absolute())
+            self.assertTrue(Path(recorded).is_file())
+
             second = ensure_bundled_components(service, game)
             self.assertFalse(second.loader_installed)
             self.assertFalse(second.mod_installed)
@@ -91,6 +96,15 @@ class BundledComponentsTests(unittest.TestCase):
             self.assertEqual(result.skipped, "game_running")
             self.assertFalse((game / "winhttp.dll").exists())
             self.assertFalse((game / "BepInEx").exists())
+
+    def test_records_manager_entry_for_shell_mod(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = self._game(root)
+            entry = root / "GunwrightModManager.exe"
+            target = record_manager_entry(game, entry=entry)
+            self.assertEqual(target, manager_path_file(game))
+            self.assertEqual(target.read_text(encoding="utf-8").strip(), str(entry.resolve()))
 
     def test_reports_missing_bundled_resources(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -14,6 +14,7 @@ from pathlib import Path
 
 STATE_DIR_NAME = "GunwrightModManager"
 STATE_FILE_NAME = "installed.json"
+MANAGER_PATH_FILE_NAME = "manager-path.txt"
 FILE_METADATA_FILE_NAME = "file-metadata.json"
 BACKUP_DIR_NAME = "backup"
 
@@ -25,6 +26,11 @@ def manager_state_dir(game_dir: Path) -> Path:
 
 def state_file_path(game_dir: Path) -> Path:
     return manager_state_dir(game_dir) / STATE_FILE_NAME
+
+
+def manager_path_file(game_dir: Path) -> Path:
+    """记录当前管理器入口路径，供游戏内的薄壳模组定位并启动。"""
+    return manager_state_dir(game_dir) / MANAGER_PATH_FILE_NAME
 
 
 def file_metadata_path(game_dir: Path) -> Path:

@@ -5,6 +5,9 @@
 ### Added
 - feat(registry): use the hosted GunwrightRegistry index by default
 
+### Fixed
+- fix(shell): record the manager entry in the game's `GunwrightModManager/manager-path.txt` and let the in-game Mod Hub launch it without hardcoded user-folder lookup paths
+
 ### Removed
 - build(release): drop the Linux build script, CI build matrix entry and release assets; releases are Windows-only
 
