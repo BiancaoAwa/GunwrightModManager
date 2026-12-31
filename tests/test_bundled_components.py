@@ -106,6 +106,20 @@ class BundledComponentsTests(unittest.TestCase):
             self.assertEqual(target, manager_path_file(game))
             self.assertEqual(target.read_text(encoding="utf-8").strip(), str(entry.resolve()))
 
+    def test_repairs_unreadable_manager_path_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = self._game(root)
+            target = manager_path_file(game)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"\xff\xfe\x00broken")
+            entry = root / "GunwrightModManager.exe"
+
+            recorded = record_manager_entry(game, entry=entry)
+
+            self.assertEqual(recorded, target)
+            self.assertEqual(target.read_text(encoding="utf-8").strip(), str(entry.resolve()))
+
     def test_reports_missing_bundled_resources(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -12,7 +12,6 @@ on:
       - "modman.py"
       - "requirements.txt"
       - "build_exe.ps1"
-      - "build_linux.sh"
       - ".github/workflows/tests.yml"
       - ".github/workflows/release.yml"
   pull_request:
@@ -25,7 +24,6 @@ on:
       - "modman.py"
       - "requirements.txt"
       - "build_exe.ps1"
-      - "build_linux.sh"
       - ".github/workflows/tests.yml"
       - ".github/workflows/release.yml"
   workflow_dispatch:

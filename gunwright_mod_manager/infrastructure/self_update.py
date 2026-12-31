@@ -195,10 +195,14 @@ def download_update(
     )
     _remove(partial)
     try:
-        http.download(asset, partial, progress)
         expected = digest or published_digest(http, update)
+        if not expected:
+            raise DownloadError(
+                f"no published SHA-256 for {manager_asset_name()}; refusing an unverified update"
+            )
+        http.download(asset, partial, progress)
         actual = sha256_file(partial)
-        if expected and actual != expected:
+        if actual != expected:
             raise DownloadError(
                 f"downloaded {manager_asset_name()} does not match the published SHA-256"
             )

@@ -196,6 +196,39 @@ class DownloadTests(unittest.TestCase):
             with self.assertRaises(DownloadError):
                 self_update.download_update(http, update, target)
 
+    def test_an_update_without_any_published_checksum_is_refused(self) -> None:
+        http = FakeHttp()
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / self_update.manager_asset_name()
+            update = self_update.update_from_release(
+                release(assets=(executable_asset(digest=""),)),
+                "0.5.1",
+            )
+
+            with self.assertRaisesRegex(DownloadError, "SHA-256"):
+                self_update.download_update(http, update, target)
+
+            self.assertEqual(http.downloads, [], "没有发布校验值就不该下载可执行文件")
+            self.assertEqual(list(target.parent.iterdir()), [])
+
+    def test_a_checksum_asset_that_cannot_be_read_is_refused(self) -> None:
+        http = FakeHttp(checksum="")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / self_update.manager_asset_name()
+            update = self_update.update_from_release(
+                release(assets=(
+                    executable_asset(digest=""),
+                    asset(f"{self_update.manager_asset_name()}.sha256", url="https://github.com/a/b/x.sha256"),
+                )),
+                "0.5.1",
+            )
+
+            with self.assertRaisesRegex(DownloadError, "SHA-256"):
+                self_update.download_update(http, update, target)
+
+            self.assertEqual(http.downloads, [])
+            self.assertEqual(list(target.parent.iterdir()), [])
+
 
 class SelfUpdateModeTests(unittest.TestCase):
     def test_the_child_replaces_the_target_and_restarts_it(self) -> None:
