@@ -148,7 +148,7 @@ const api = {
         if (payload.upload_ok === false) {
             return {ok: false, code: "log_source_unavailable", message: "nope"};
         }
-        return {ok: true, url: "https://paste.furryaxw.top/@/anonymous/example"};
+        return {ok: true, url: "https://paste.example.invalid/@/anonymous/example"};
     },
 };
 const sandbox = {

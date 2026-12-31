@@ -976,8 +976,8 @@ select option {
     gap: 16px;
     padding: 8px 10px;
     border: 1px solid var(--line-soft);
-    border-radius: 3px;
-    background: #141819;
+    border-radius: 0;
+    background: rgba(17, 42, 64, 0.72);
     font: 0.6875rem/0.9375rem "Cascadia Mono", Consolas, monospace;
 }
 
@@ -2549,5 +2549,460 @@ html.large-text .queue-message {
 
 .data-row.diagnosis-target {
     animation: diagnosis-flash 1.6s ease-out 1;
+}
+
+/* ===== Gunwright blueprint theme =====
+   Matches the game's main menu: deep navy drafting paper, fine cyan grid,
+   double-line frame with corner ticks, monospaced labels and pale cyan accents.
+   Orange/amber is kept only for warnings and destructive actions. */
+:root {
+    --canvas: #142e46;
+    --sidebar: rgba(16, 40, 62, 0.90);
+    --surface: #19364f;
+    --surface-high: #1f405c;
+    --surface-hover: #264b6b;
+    --line: rgba(183, 216, 238, 0.32);
+    --line-soft: rgba(183, 216, 238, 0.16);
+    --text: #f2f8fc;
+    --text-soft: #d3e4f0;
+    --muted: #9ab6ca;
+    --accent: #b1d8ee;
+    --accent-hover: #e0f3ff;
+    --accent-quiet: rgba(177, 216, 238, 0.13);
+    --button-accent: #2b6385;
+    --button-accent-hover: #36769c;
+    --amber: #e2b86a;
+    --amber-quiet: #362b19;
+    --danger: #d06a5c;
+    --danger-hover: #e07f71;
+    --success: #67c6a0;
+    --warning: #e2b86a;
+    --focus: #c9e9fb;
+}
+
+body {
+    background-color: var(--canvas);
+    background-image:
+        linear-gradient(rgba(180, 213, 235, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180, 213, 235, 0.09) 1px, transparent 1px),
+        linear-gradient(rgba(180, 213, 235, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180, 213, 235, 0.16) 1px, transparent 1px),
+        radial-gradient(ellipse at 50% 42%, rgba(49, 88, 122, 0.58), transparent 72%);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px, 100% 100%;
+}
+
+.app-shell {
+    position: relative;
+    width: calc(100% - 24px);
+    height: calc(100% - 24px);
+    margin: 12px;
+    border: 1px solid rgba(183, 216, 238, 0.55);
+    box-shadow: 0 0 0 3px rgba(20, 46, 70, 0.9), 0 0 0 4px rgba(183, 216, 238, 0.22);
+    background: rgba(20, 46, 70, 0.25);
+}
+
+.app-shell::before,
+.app-shell::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--accent);
+    pointer-events: none;
+    z-index: 6;
+}
+
+.app-shell::before {
+    top: -4px;
+    left: -4px;
+    border-right: 0;
+    border-bottom: 0;
+}
+
+.app-shell::after {
+    right: -4px;
+    bottom: -4px;
+    border-left: 0;
+    border-top: 0;
+}
+
+.sidebar {
+    border-right: 1px solid var(--line);
+    background: var(--sidebar);
+}
+
+.brand {
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.brand-line {
+    width: 2px;
+    background: linear-gradient(var(--accent), transparent);
+}
+
+.brand-copy strong {
+    color: var(--text);
+    font-family: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.brand-copy span {
+    color: var(--muted);
+    letter-spacing: 0.06em;
+}
+
+.nav-item {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    border-radius: 0;
+    color: #c2d8e6;
+    font-family: "Bahnschrift", "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    letter-spacing: 0.03em;
+}
+
+.nav-item:hover {
+    background: rgba(177, 216, 238, 0.08);
+}
+
+.nav-item.active {
+    position: relative;
+    border-color: rgba(183, 216, 238, 0.35);
+    border-left: 2px solid var(--accent);
+    background: rgba(177, 216, 238, 0.12);
+}
+
+.nav-item.active .nav-index {
+    color: var(--accent);
+}
+
+.nav-item.active .nav-index::before {
+    content: ":: ";
+}
+
+.nav-item b {
+    border-radius: 0;
+    color: #102a40;
+    background: var(--accent);
+}
+
+.sidebar-footer {
+    border-top-color: var(--line);
+}
+
+.main-area {
+    grid-template-rows: auto minmax(0, 1fr) 30px;
+}
+
+.page-header {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(28, 61, 88, 0.9), rgba(19, 46, 69, 0.72));
+    box-shadow: inset 0 -3px 0 -2px rgba(183, 216, 238, 0.22);
+}
+
+.page-kicker {
+    color: var(--accent);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.page-kicker::before {
+    content: ":: ";
+}
+
+.page-header h1 {
+    color: var(--text);
+    font-family: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.page-header p:last-child {
+    color: var(--muted);
+}
+
+.page {
+    padding: 20px 30px 28px;
+}
+
+/* Blueprint controls: square corners, thin pale rules, no glossy fills. */
+.primary-button, .secondary-button, .danger-button, .close-button {
+    border-radius: 0;
+    font-family: "Bahnschrift", "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    letter-spacing: 0.04em;
+}
+
+.primary-button {
+    color: #102a40;
+    border-color: var(--accent);
+    background: linear-gradient(180deg, #d5ecfa, #a6d2e8);
+}
+
+.primary-button:hover {
+    border-color: var(--accent-hover);
+    background: linear-gradient(180deg, #eaf6ff, #c2e1f2);
+}
+
+.secondary-button {
+    color: var(--text-soft);
+    border-color: var(--line);
+    background: rgba(25, 54, 79, 0.82);
+}
+
+.secondary-button:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background: rgba(177, 216, 238, 0.12);
+}
+
+.danger-button,
+.kill-button {
+    color: #ffd8d5;
+    border-color: #8f453b;
+    background: #3b2220;
+}
+
+.danger-button:hover,
+.kill-button:hover {
+    border-color: var(--danger-hover);
+    background: #542a27;
+}
+
+input, select,
+.sort-control,
+.result-count {
+    border-color: var(--line);
+    border-radius: 0;
+    background-color: rgba(17, 42, 64, 0.86);
+}
+
+input::placeholder {
+    color: #82a4ba;
+}
+
+select option {
+    color: var(--text);
+    background: #15334d;
+}
+
+.package-list, .detail-panel,
+.modloader-card,
+.data-list,
+.modal,
+.selection-bar,
+.about-identity,
+.about-facts,
+.form-section {
+    border-radius: 0;
+}
+
+.package-list, .detail-panel {
+    border-color: var(--line);
+    background: rgba(25, 54, 79, 0.86);
+    box-shadow: inset 0 0 0 1px rgba(183, 216, 238, 0.06);
+}
+
+.package-row:hover,
+.data-row:hover {
+    background: rgba(177, 216, 238, 0.07);
+}
+
+.package-row.selected,
+.data-row.selected {
+    background: rgba(177, 216, 238, 0.13);
+    box-shadow: inset 3px 0 var(--accent);
+}
+
+.package-check {
+    border-radius: 0;
+    border-color: var(--line);
+    background-color: rgba(17, 42, 64, 0.9);
+}
+
+.package-check:checked {
+    border-color: var(--accent);
+    background-color: var(--accent);
+}
+
+.package-copy strong {
+    color: var(--text);
+}
+
+.package-copy span {
+    color: var(--muted);
+}
+
+.state-chip {
+    border-radius: 0;
+    border-color: var(--line);
+    background: rgba(177, 216, 238, 0.06);
+}
+
+.state-chip.available {
+    color: #9fe3d0;
+    border-color: #2f7a66;
+    background: #122d2e;
+}
+
+.state-chip.installed {
+    color: #b6dcf2;
+    border-color: #3d6078;
+    background: #132b40;
+}
+
+.state-chip.update,
+.state-chip.unknown {
+    color: #f2ca7e;
+    border-color: #72582c;
+    background: var(--amber-quiet);
+}
+
+.state-chip.corrupted,
+.state-chip.incompatible {
+    color: #f0a08f;
+    border-color: #7a3d31;
+    background: #2b1a16;
+}
+
+.filter-chip {
+    border-radius: 0;
+    border-color: transparent;
+    color: var(--muted);
+}
+
+.filter-chip:hover {
+    color: var(--text);
+    border-color: var(--line-soft);
+    background: rgba(177, 216, 238, 0.06);
+}
+
+.filter-chip.active {
+    color: var(--text);
+    border-color: rgba(183, 216, 238, 0.42);
+    background: rgba(177, 216, 238, 0.12);
+}
+
+.list-toolbar {
+    color: var(--muted);
+}
+
+.data-row {
+    border-bottom-color: var(--line-soft);
+}
+
+.selection-bar {
+    border-color: var(--line);
+    background: rgba(28, 61, 88, 0.96);
+    box-shadow: 0 12px 30px rgba(8, 22, 36, 0.55), 0 0 0 1px rgba(183, 216, 238, 0.12);
+}
+
+.statusbar {
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    background: rgba(16, 39, 60, 0.92);
+}
+
+.modal-layer {
+    background: rgba(8, 22, 36, 0.72);
+}
+
+.modal {
+    border: 1px solid rgba(183, 216, 238, 0.52);
+    background: #19364f;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(183, 216, 238, 0.1);
+}
+
+.modal header {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(33, 68, 96, 0.96), rgba(28, 61, 88, 0.9));
+}
+
+.modal header p {
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.modal header p::before {
+    content: ":: ";
+}
+
+.modal header h2 {
+    font-family: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.modal-body {
+    color: var(--text-soft);
+}
+
+.modal-versions .version-line,
+.modal-note,
+.update-notes {
+    border-color: var(--line);
+    background: rgba(17, 42, 64, 0.55);
+}
+
+.modal footer {
+    border-top: 1px solid var(--line);
+    background: rgba(20, 48, 72, 0.85);
+}
+
+.toast {
+    border-radius: 0;
+    border: 1px solid rgba(183, 216, 238, 0.5);
+    background: #1c3e5b;
+    color: var(--text);
+}
+
+.about-identity, .about-facts, .form-section {
+    border-color: var(--line);
+    background: rgba(25, 54, 79, 0.75);
+}
+
+.form-section {
+    border-top-color: var(--line);
+}
+
+.field-label {
+    color: var(--muted);
+    letter-spacing: 0.04em;
+}
+
+.detail-topline > span {
+    color: var(--accent);
+    letter-spacing: 0.1em;
+}
+
+.toggle-input {
+    border-color: var(--line);
+    background: #15334d;
+}
+
+.toggle-input::after {
+    background: #c2d8e6;
+}
+
+.toggle-input:checked {
+    border-color: var(--accent);
+    background: var(--accent-quiet);
+}
+
+.toggle-input:checked::after {
+    background: var(--accent);
+}
+
+.proxy-setting input[type="url"]:disabled {
+    color: var(--muted);
+    background: rgba(17, 42, 64, 0.55);
+}
+
+.range-control input[type="range"] {
+    accent-color: var(--accent);
+}
+
+.empty-detail, .empty-list, .loading-state {
+    color: var(--muted);
 }
 

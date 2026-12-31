@@ -24,6 +24,7 @@ function wireEvents() {
     $("#disable-selected").addEventListener("click", () => toggleSelectedMods(false));
     $("#enable-selected").addEventListener("click", () => toggleSelectedMods(true));
     $("#remove-selected").addEventListener("click", removeSelectedMods);
+    $("#import-zip").addEventListener("click", () => void importZipFromDialog());
     $("#toggle-selection").addEventListener("click", toggleInstalledSelection);
     $("#invert-selection").addEventListener("click", invertInstalledSelection);
     $("#clear-completed").addEventListener("click", async () => {

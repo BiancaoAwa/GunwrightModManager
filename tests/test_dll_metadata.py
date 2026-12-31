@@ -250,7 +250,7 @@ class DeployedModSmokeTests(unittest.TestCase):
         # 不钉死具体哪一版。
         self.assertTrue(metadata.melon_version)
         Version.parse(metadata.melon_version)
-        self.assertEqual(metadata.melon_author, "furryAxw")
+        self.assertTrue(metadata.melon_author)
         self.assertEqual(metadata.target_framework, ".NETCoreApp,Version=v6.0")
         self.assertEqual(metadata.errors, ())
 

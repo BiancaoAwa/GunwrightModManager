@@ -4,6 +4,13 @@ set -e
 ProjectRoot=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ProjectRoot"
 
+for BundledFile in resources/builtin/GunwrightModHub.dll resources/builtin/BepInExLoader.zip; do
+    if [ ! -s "$BundledFile" ]; then
+        echo "Missing bundled runtime file: $BundledFile" >&2
+        exit 1
+    fi
+done
+
 if [ -x ".venv/bin/python" ]; then
     Python=".venv/bin/python"
 else
@@ -18,6 +25,7 @@ fi
     --name GunwrightModManager-linux-x64 \
     --add-data "gunwright_mod_manager/presentation/client_ui:gunwright_mod_manager/presentation/client_ui" \
     --add-data "resources/app-icon.ico:resources" \
+    --add-data "resources/builtin:resources/builtin" \
     --collect-submodules dnfile \
     modman.py
 

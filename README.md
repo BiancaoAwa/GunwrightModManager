@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | **English**
 
-Desktop mod manager for Gunwright: a Windows WebView2 client (with a Qt WebView build for Linux) plus a CLI. It is a modified fork of [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) adapted to Gunwright (Unity 6000.5.9f1 / IL2CPP / BepInEx 6). The original code is licensed under AGPL-3.0 and copyright stays with its author.
+Desktop mod manager for Gunwright: a Windows WebView2 client (with a Qt WebView build for Linux) plus a CLI. Adapted to Gunwright (Unity 6000.5.9f1 / IL2CPP / BepInEx 6). The original code is licensed under AGPL-3.0 and copyright stays with its authors.
 
 The manager reads a registry (three JSON documents: `packages.json`, `environment.json`, `diagnosis.json`), resolves dependencies, verifies publisher SHA-256 checksums, classifies DLLs from install rules and PE metadata, and transactionally installs files into loader-owned directories (`{Gunwright}/Mods`, `{Gunwright}/BepInEx/plugins`, `{Gunwright}/BepInEx/patchers`, and save locations under `{UserData}`).
 
@@ -18,6 +18,8 @@ The manager reads a registry (three JSON documents: `packages.json`, `environmen
 | Install records, DLL metadata cache, overwritten-file backups | `<game directory>\GunwrightModManager` |
 
 Both BepInEx (`winhttp.dll` or `doorstop_config.ini` plus `BepInEx/core/BepInEx*.dll`; BepInEx 6's `dotnet/` runtime directory is tracked with it) and MelonLoader identifiers are supported. Directories and capabilities come from the installed loaders' `supply` table.
+
+The manager bundles the Gunwright Mod Hub plugin and BepInEx 6 runtime under `resources/builtin/`. On startup or after changing the game directory it installs missing components through the normal installer and records them in `installed.json`; it skips while the game is running or another loader is already managed.
 
 ## Running
 
@@ -43,6 +45,12 @@ The manager log is `<manager data directory>\Latest.log`. Every start rotates th
 - Scanning the installed page finds unmanaged DLLs. A file is adopted only when its name, install target, and SHA-256 from a GitHub Release match uniquely; everything else is listed as local-only.
 - Packs are `kind: "pack"` entries. Members are install dependencies of the pack and are removed with it unless the user installed them directly or another pack needs them. Packages with `install.mode: "patch"` archive overwritten files first and restore them on removal.
 - Loaders are `kind: "modloader"` entries. Install, update, and removal use the same pipeline as mods; removal gives back the top-level directories and proxy files recorded at install time.
+- "Import ZIP" on the Installed page imports a local mod archive: it previews the detected plugin DLLs, version, and files to install, then runs the same install pipeline after confirmation. Non-plugin runtime files are skipped; if the game has no BepInEx and the archive bundles a full runtime, the loader is installed along with the plugin.
+
+## Interface
+
+- Navigation keeps Installed, Catalog, Packs, Loaders, Downloads, Settings, and About; Translations, Diagnosis, and the developer-server section in Settings are hidden (the pages remain in the DOM but are not reachable from the sidebar).
+- The UI uses a Gunwright blueprint theme: deep navy drafting paper, fine cyan grid, double-line frame, and monospaced labels.
 
 ## Tests and build
 
@@ -53,8 +61,8 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # and the
 ```
 
 - Tests live in `tests\`; UI render tests need `node` on `PATH`.
-- `build_exe.ps1` produces `dist\GunwrightModManager.exe` (`--onefile --windowed`); `sh build_linux.sh` produces `dist/GunwrightModManager-linux-x64`. The version comes from `APP_VERSION` in `modman.py`; release tags must be `v<version>`.
-- CI: `.github/workflows/tests.yml` runs the suite; `build-windows.yml` and `build-linux.yml` build and upload assets on `v*` tags.
+- `build_exe.ps1` produces `dist\GunwrightModManager.exe` (`--onefile --windowed`); `sh build_linux.sh` produces `dist/GunwrightModManager-linux-x64`. Both scripts require the bundled files in `resources\builtin\` and package them into the executable. The version comes from `APP_VERSION` in `modman.py`; release tags must be `v<version>`.
+- CI: `.github/workflows/tests.yml` runs the test suite and syntax-checks the client scripts. `.github/workflows/release.yml` runs on `v*` tags (or manually with `workflow_dispatch` for non-release builds), builds Windows and Linux artifacts, verifies their checksums, and uploads them to one draft GitHub Release with notes seeded from `CHANGELOG.md`.
 
 ## Uninstalling
 
@@ -63,7 +71,7 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 ## Privacy and boundaries
 
 - No telemetry or usage statistics.
-- The log upload entry stays in the UI, but this fork configures no upload endpoint: it returns `log_upload_disabled` and sends nothing. To enable it, point `web_gui.LOG_UPLOAD_ENDPOINT` at an HTTPS endpoint you control (see [log upload](docs/log-upload-design.en.md)).
+- The log upload entry is hidden together with the Diagnosis page, and this fork configures no upload endpoint: even if called it returns `log_upload_disabled` and sends nothing. To enable it, point `web_gui.LOG_UPLOAD_ENDPOINT` at an HTTPS endpoint you control (see [log upload](docs/log-upload-design.en.md)).
 - All other network access is read-only: registry index and mod release metadata, mod READMEs, and the manager's own update check against GitHub Releases of `BiancaoAwa/GunwrightModManager`.
 - Only HTTPS registry and release URLs are accepted; external assets require a host allow-list declared by a `modloader` package; ZIP extraction limits entry count, size, and compression ratio and rejects absolute paths and `..`.
 - Files may only land under roots declared by install rules (`{Gunwright}`, `{UserData}`); files modified by the user are kept on removal.
@@ -77,4 +85,4 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE). This repository is a modified derivative of [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager), adapted to Gunwright.
+GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE). Original copyright notices remain with their authors.

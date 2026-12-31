@@ -1,8 +1,8 @@
 """无头渲染管理器客户端并截图（开发用预检，不是打包 WebView 验收）。
 
-用途：改动 `presentation/client_ui/` 后，在没有 WebView 宿主的情况下也能看到真实排版，
-检查芯片、按钮与依赖摘要是否被画出来。做法是复制 `client_ui` 到临时目录、注入一个假的
-`pywebview` 桥（固定 payload），再用无头 Edge 截图。
+用途：改动 `presentation/client_ui/` 后，在没有 WebView 宿主的情况下也能看到真实排版。
+页面数据全部来自本机管理器 `ClientApi` 的真实快照（读取当前配置、游戏目录与安装状态），
+不再内置示例模组、示例链接或占位数值。脚本只把本机接口的返回值注入页面，再用无头 Edge 截图。
 
 ```powershell
 python tools/gui_render_check.py --out artifacts/gui-installed-page.png
@@ -21,415 +21,144 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any, Callable
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from modman import APP_VERSION  # noqa: E402
+from gunwright_mod_manager.application.data_hub import KEYS  # noqa: E402
+from gunwright_mod_manager.presentation.web_gui import ClientApi  # noqa: E402
 
 EDGE_CANDIDATES = (
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
 )
-CLIENT_UI = Path(__file__).resolve().parent.parent / "gunwright_mod_manager" / "presentation" / "client_ui"
+CLIENT_UI = ROOT / "gunwright_mod_manager" / "presentation" / "client_ui"
 
-INSTALLED_PAYLOAD = {
-    "ok": True,
-    "installed": [
-        {
-            "id": "furryaxw.gunwright-laser-rangefinder",
-            "name": "GunwrightLaserRangefinder",
-            "version": "0.1.3",
-            "requested": True,
-            "dependencies": [],
-        },
-        {
-            "id": "fixture.corrupted-mod",
-            "name": "CorruptedMod",
-            "version": "2.0.0",
-            "requested": True,
-            "dependencies": [],
-            "corrupted": True,
-        },
-        {
-            "id": "furryaxw.gunwright-mod-api",
-            "name": "GunwrightModAPI",
-            "version": "0.4.0",
-            "requested": True,
-            "dependencies": [],
-            "corrupted": False,
-            "integrity": "release",
-            "files": ["Mods/GunwrightModAPI.dll"],
-        },
-    ],
-    "local_mods": [
-        {
-            "path": "Mods/GunwrightLaserRangefinder.dll",
-            "name": "GunwrightLaserRangefinder.dll",
-            "display_name": "Gunwright Laser Rangefinder",
-            "version": "0.1.3",
-            "authors": ["furryAxw"],
-            "kind": "Mods",
-            "disabled": False,
-            "declared_id": "furryaxw.gunwright-laser-rangefinder",
-            "registry_id": "furryaxw.gunwright-laser-rangefinder",
-            "registry_match": "declared-id",
-            "registry_display_name": {"en": "Gunwright Laser Rangefinder", "zh": "Gunwright 激光测距仪"},
-            "required_dependencies": ["GunwrightModAPI"],
-            "missing_dependencies": ["GunwrightDepth"],
-            "incompatible_assemblies": [],
-            "installed_package_id": "furryaxw.gunwright-laser-rangefinder",
-            "assembly_name": "GunwrightLaserRangefinder",
-            "sha256": "",
-            "error": "",
-        },
-        {
-            "path": "Mods/CannonSoundPoolFix.dll.disable",
-            "name": "CannonSoundPoolFix.dll.disable",
-            "display_name": "Cannon Sound Pool Fix",
-            "version": "1.2.0",
-            "authors": ["furryAxw"],
-            "kind": "Mods",
-            "disabled": True,
-            "declared_id": "furryaxw.cannon-sound-pool-fix",
-            "registry_id": "furryaxw.cannon-sound-pool-fix",
-            "registry_match": "declared-id",
-            "required_dependencies": [],
-            "incompatible_assemblies": [],
-            "installed_package_id": "",
-            "assembly_name": "CannonSoundPoolFix",
-            "sha256": "",
-            "error": "",
-        },
-        {
-            "path": "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll",
-            "name": "UniverseLib.ML.IL2CPP.Interop.dll",
-            "display_name": "UniverseLib",
-            "version": "1.6.2.0",
-            "authors": ["Sinai", "yukieiji"],
-            "kind": "UserLibs",
-            "disabled": False,
-            "declared_id": "",
-            "registry_id": "",
-            "registry_match": "",
-            "required_dependencies": [],
-            "incompatible_assemblies": [],
-            "installed_package_id": "",
-            "assembly_name": "UniverseLib.ML.IL2CPP.Interop",
-            "sha256": "",
-            "error": "",
-        },
-        {
-            "path": "Mods/CorruptedMod.dll",
-            "name": "CorruptedMod.dll",
-            "display_name": "Corrupted Mod",
-            "version": "2.0.0",
-            "authors": ["furryAxw"],
-            "kind": "Mods",
-            "disabled": False,
-            "declared_id": "fixture.corrupted-mod",
-            "registry_id": "fixture.corrupted-mod",
-            "registry_match": "declared-id",
-            "registry_display_name": {"en": "Corrupted Mod", "zh": "损坏的模组"},
-            "required_dependencies": [],
-            "incompatible_assemblies": [],
-            "installed_package_id": "fixture.corrupted-mod",
-            "assembly_name": "CorruptedMod",
-            "sha256": "",
-            "error": "",
-        },
-        {
-            "path": "Mods/GunwrightModAPI.dll",
-            "name": "GunwrightModAPI.dll",
-            "display_name": "Gunwright Mod API",
-            "version": "0.4.0",
-            "authors": ["furryAxw"],
-            "kind": "Mods",
-            "disabled": False,
-            "declared_id": "furryaxw.gunwright-mod-api",
-            "registry_id": "furryaxw.gunwright-mod-api",
-            "registry_match": "declared-id",
-            "registry_display_name": {"en": "Gunwright Mod API", "zh": "Gunwright Mod API"},
-            "required_dependencies": [],
-            "incompatible_assemblies": [],
-            "installed_package_id": "furryaxw.gunwright-mod-api",
-            "assembly_name": "GunwrightModAPI",
-            "sha256": "",
-            "error": "",
-        },
-    ],
-    "local_summary": {"total": 5, "disabled": 1, "registry_matched": 4, "unmanaged": 2, "unreadable": 0,
-                      "missing_dependencies": 1},
-    "has_any_mods": True,
-}
 
-CATALOG_PACKAGES = [
-    {
-        "id": "furryaxw.gunwright-laser-rangefinder",
-        "name": "GunwrightLaserRangefinder",
-        "display_name": {"en": "Gunwright Laser Rangefinder", "zh": "Gunwright 激光测距仪"},
-        "description": {"en": "Laser rangefinder for gunners.", "zh": "炮手的激光测距仪。"},
-        "authors": ["furryAxw"],
-        "repository": "furryAxw/GunwrightLaserRangefinder",
-        "repository_url": "https://github.com/furryAxw/GunwrightLaserRangefinder",
-        "license": "MIT",
-        "category": "utility",
-        "tags": ["optics"],
-        "dependencies": [],
-        "recommendations": [],
-        "featured": True,
-        "release": {"version": "0.1.3", "published_at": "2026-09-01T00:00:00Z", "prerelease": False, "assets": []},
-        "install_assets": ["GunwrightLaserRangefinder.dll"],
-        "installed": {"name": "GunwrightLaserRangefinder", "version": "0.1.3", "requested": True,
-                      "dependencies": [], "corrupted": False},
-    },
-    {
-        "id": "furryaxw.cannon-sound-pool-fix",
-        "name": "CannonSoundPoolFix",
-        "display_name": {"en": "Cannon Sound Pool Fix", "zh": "炮声池修复"},
-        "description": {"en": "Stops cannon audio dropouts.", "zh": "修掉炮声断续。"},
-        "authors": ["furryAxw"],
-        "repository": "furryAxw/CannonSoundPoolFix",
-        "repository_url": "https://github.com/furryAxw/CannonSoundPoolFix",
-        "license": "GPL-3.0-only",
-        "category": "audio",
-        "tags": ["audio"],
-        "dependencies": [],
-        "recommendations": [],
-        "featured": False,
-        "release": {"version": "1.3.0", "published_at": "2026-09-10T00:00:00Z", "prerelease": False, "assets": []},
-        "install_assets": ["CannonSoundPoolFix.dll"],
-        "installed": {"name": "CannonSoundPoolFix", "version": "1.2.0", "requested": True,
-                      "dependencies": [], "corrupted": False},
-    },
-    {
-        "id": "fixture.new-package",
-        "name": "NewPackage",
-        "display_name": {"en": "Brand New Package", "zh": "全新模组包"},
-        "description": {"en": "Not installed yet.", "zh": "尚未安装。"},
-        "authors": ["fixture"],
-        "repository": "fixture/NewPackage",
-        "repository_url": "https://github.com/fixture/NewPackage",
-        "license": "MIT",
-        "category": "graphics",
-        "tags": [],
-        "dependencies": [],
-        "recommendations": [],
-        "featured": False,
-        "release": {"version": "2.0.0", "published_at": "2026-09-12T00:00:00Z", "prerelease": False, "assets": []},
-        "install_assets": ["NewPackage.dll"],
-        "installed": None,
-    },
-    {
-        "id": "fixture.example-pack",
-        "name": "ExamplePack",
-        "display_name": {"en": "Example Pack", "zh": "示例整合包"},
-        "description": {"en": "A pinned set of mods plus its own override files.", "zh": "钉住版本的一组模组，外加它自己带的覆盖文件。"},
-        "authors": ["fixture"],
-        "repository": "fixture/ExamplePack",
-        "repository_url": "https://github.com/fixture/ExamplePack",
-        "license": "MIT",
-        "kind": "pack",
-        "category": "pack",
-        "tags": [],
-        "dependencies": [],
-        "members": [
-            {"id": "furryaxw.gunwright-laser-rangefinder", "version": "=0.1.3", "when": "*"},
-            {"id": "furryaxw.cannon-sound-pool-fix", "version": ">=1.0.0", "when": "*"},
-        ],
-        "companions": [],
-        "recommendations": [],
-        "featured": False,
-        "release": {"version": "1.0.0", "published_at": "2026-09-20T00:00:00Z", "prerelease": False, "assets": []},
-        "install_assets": ["ExamplePack-1.0.0.zip"],
-        "installed": None,
-    },
-]
+def _call_safely(operation: Callable[[], Any]) -> dict[str, Any]:
+    """调用真实管理器接口；接口自己报错时把错误原样交给页面。"""
+    try:
+        return operation()
+    except Exception as exc:  # noqa: BLE001 - 预检要把真实失败显示出来，而不是拿假数据顶替
+        return {
+            "ok": False,
+            "code": "preview_backend_error",
+            "message": f"{type(exc).__name__}: {exc}",
+        }
 
-MODLOADERS_PAYLOAD = [
-    {
-        "id": "lavagang.melonloader",
-        "name": "MelonLoader",
-        "display_name": {"en": "MelonLoader", "zh": "MelonLoader"},
-        "description": {"en": "Universal mod loader for Unity games.", "zh": "Unity 游戏的通用模组加载器。"},
-        "repository": "LavaGang/MelonLoader",
-        "page_url": "https://github.com/LavaGang/MelonLoader",
-        "category": "utility",
-        "tags": ["modloader", "runtime"],
-        "installed": True,
-        "installed_version": "0.7.2",
-        "latest_version": "0.7.3",
-        "update_available": True,
-        "compatible": "compatible",
-        "supply": [
-            {"type": "melonloader:core", "directory": "{Gunwright}"},
-            {"type": "melonloader:mod", "directory": "{Gunwright}/Mods"},
-        ],
-        "dependencies": [{"id": "furryaxw.gunwright-mod-api", "version": ">=0.4.0", "when": "*"}],
-        "recommendations": ["furryaxw.cannon-sound-pool-fix"],
-        "files": 131,
-    },
-    {
-        "id": "bepinex.bepinex-be",
-        "name": "BepInEx",
-        "display_name": {"en": "BepInEx", "zh": "BepInEx"},
-        "description": {"en": "Plugin framework for Unity games.", "zh": "Unity 游戏的插件框架。"},
-        "repository": "BepInEx/BepInEx",
-        "page_url": "https://github.com/BepInEx/BepInEx",
-        "category": "utility",
-        "tags": ["modloader", "runtime"],
-        "installed": False,
-        "installed_version": "",
-        "latest_version": "6.0.0-be.788",
-        "update_available": False,
-        "compatible": "incompatible",
-        "supply": [
-            {"type": "bepinex:core", "directory": "{Gunwright}/BepInEx/core"},
-            {"type": "bepinex:plugin", "directory": "{Gunwright}/BepInEx/plugins"},
-        ],
-        "dependencies": [],
-        "recommendations": [],
-        "files": 0,
-    },
-]
 
-STUB = """// 无头截图专用的假 pywebview 桥；只提供渲染页面所需的最小响应。
-const INSTALLED = %(installed)s;
-const CATALOG = %(catalog)s;
-const MODLOADERS = %(modloaders)s;
-const BOOTSTRAP = {
-    ok: true,
-    version: "0.0.0-headless-precheck",
-    settings: {
-        language: "en", debug: false, game_path: "C:\\\\Gunwright", index_url: "",
-        index_placeholder: "https://example.invalid",
-        proxy_enabled: false, proxy_url: "", proxy_placeholder: "http://127.0.0.1:7890",
-        github_proxy_enabled: false, github_proxy_url: "", github_proxy_placeholder: "http://127.0.0.1:7890",
-        text_scale: 1.0,
-    },
-    links: {repository: "https://example.invalid", registry: "https://example.invalid",
-            kofi: "https://example.invalid", afdian: "https://example.invalid"},
-};
-const SERVERS = {
-    servers: [
-        {server_id: "development-server", name: "Gunwright Developer Server",
-         url: "http://127.0.0.1:8787", status: "active", packages: []},
-        {server_id: "offline-server", name: "Offline Server",
-         url: "https://offline.invalid", status: "offline",
-         error: "cannot connect to developer server", packages: []},
-    ],
-    packages: [
-        {id: "team1.private-stub", name: "PrivateStub", schema_version: 3,
-         display_name: {en: "Private Stub", zh: "私有桩"},
-         description: {en: "stub", zh: "桩"},
-         version: "1.0.0", private: true, server_id: "development-server",
-         server_name: "Gunwright Developer Server", server_url: "http://127.0.0.1:8787",
-         category: "other", tags: [], authors: ["team1"]},
-    ],
-    github_login_expired: false,
-    github_user_id: "93119225",
-};
+def collect_real_payloads(app_dir: Path | None) -> dict[str, Any]:
+    """从本机管理器取当前真实快照与页面启动会用到的接口返回值。"""
+    api = ClientApi(APP_VERSION, app_dir=app_dir)
+    try:
+        snapshot: dict[str, dict[str, Any]] = {}
+        for key in KEYS:
+            if key == "diagnosis":
+                snapshot[key] = {
+                    "revision": api.data.revision(key),
+                    "value": None,
+                    "known": False,
+                }
+                continue
+            try:
+                value = api.data.refresh_now(key)
+                snapshot[key] = {
+                    "revision": api.data.revision(key),
+                    "value": value,
+                    "known": True,
+                }
+            except Exception:  # noqa: BLE001 - 数据层读不出来时保持真实的 unknown 状态
+                snapshot[key] = {
+                    "revision": api.data.revision(key),
+                    "value": None,
+                    "known": False,
+                }
+
+        responses = {
+            "bootstrap": _call_safely(api.bootstrap),
+            "get_installed": _call_safely(api.get_installed),
+            "get_environment": _call_safely(api.get_environment),
+            "get_modloaders": _call_safely(api.get_modloaders),
+            "load_catalog": _call_safely(api.load_catalog),
+            "get_settings": _call_safely(api.get_settings),
+            "get_queue": _call_safely(api.get_queue),
+            "get_developer_servers": _call_safely(api.get_developer_servers),
+            "get_manager_update": _call_safely(api.get_manager_update),
+            "get_log_sources": _call_safely(api.get_log_sources),
+            "find_game_path": _call_safely(api.find_game_path),
+            "verify_installed": _call_safely(api.verify_installed),
+        }
+        return {"snapshot": snapshot, "responses": responses}
+    finally:
+        api.data.close()
+
+
+PREVIEW_BRIDGE = """// 无头截图专用的 pywebview 桥：返回值全部来自本机管理器的真实接口。
+const PREVIEW = %(payload)s;
 
 const METHODS = {
-    bootstrap: async () => BOOTSTRAP,
-    // 数据层：前端订的是它，长期显示的东西都靠这里的快照 + 之后的推送。
+    bootstrap: async () => PREVIEW.responses.bootstrap,
     data_subscribe: async (keys) => ({
         ok: true,
         keys: keys || [],
-        snapshot: {
-            installed: {known: true, value: INSTALLED, revision: 1},
-            catalog: {known: true, value: {ok: true, packages: CATALOG, source: "headless pre-check"}, revision: 1},
-            servers: {known: true, value: SERVERS, revision: 1},
-            environment: {known: true, value: {
-                ok: true,
-                gunwright: {state: "ok", version: "0.2.53.2"},
-                loaders: {
-                    "lavagang.melonloader": {installed: true, version: "0.7.2", latest_version: "0.7.3", used_version: "0.7.2"},
-                    "bepinex.bepinex-be": {installed: false, version: null, latest_version: "6.0.0-be.788", used_version: "6.0.0-be.788"},
-                },
-                environment: {state: "unknown", entry: null, loader: "", table_source: "missing",
-                    gunwright: "0.2.53.2", loaders: {"lavagang.melonloader": "0.7.2"}},
-                gunwright_running: true, revision: 1,
-            }, revision: 1},
-            queue: {known: true, value: {entries: []}, revision: 1},
-            loaders: {known: true, value: {modloaders: MODLOADERS}, revision: 1},
-            diagnosis: {known: false, value: null, revision: 0},
-        },
+        snapshot: PREVIEW.snapshot,
     }),
-    data_request: async (key) => ({ok: true, key}),
-    get_installed: async () => INSTALLED,
-    verify_installed: async () => ({ok: true, checked: INSTALLED.installed.length, corrupted: ["Mods/CorruptedMod.dll"],
-        missing: [], installed: INSTALLED.installed}),
-    load_catalog: async () => ({ok: true, packages: CATALOG, installed: INSTALLED.installed,
-        local_mods: INSTALLED.local_mods,
-        local_summary: INSTALLED.local_summary, has_any_mods: true, source: "headless pre-check"}),
-    get_queue: async () => ({ok: true, entries: [], close_pending: false}),
-    get_modloaders: async () => ({ok: true, modloaders: MODLOADERS}),
-    remove_modloader: async (id) => ({ok: true, modloader: MODLOADERS.find((item) => item.id === id) || {}}),
-    get_environment: async () => ({
-        ok: true,
-        gunwright: {state: "ok", version: "0.2.53.2"},
-        loaders: {
-            "lavagang.melonloader": {installed: true, version: "0.7.2", latest_version: "0.7.3", used_version: "0.7.2"},
-            "bepinex.bepinex-be": {installed: false, version: null, latest_version: "6.0.0-be.788", used_version: "6.0.0-be.788"},
-        },
-        environment: {state: "unknown", entry: null, loader: "", table_source: "missing",
-            gunwright: "0.2.53.2", loaders: {"lavagang.melonloader": "0.7.2"}},
-        gunwright_running: true,
-        revision: 1,
-    }),
-    get_settings: async () => ({ok: true, settings: BOOTSTRAP.settings}),
-    get_manager_update: async () => ({ok: true, newer: false, page_url: ""}),
-    login_status: async () => ({ok: true, logged_in: false}),
-    // 读数归数据层：这条只回 ack，界面照旧按 `servers` 的推送重画。
-    get_developer_servers: async () => ({ok: true}),
-    startup_trace: async () => ({ok: true}),
-    // 前端上报的 error/warning 走 console：预检把 Edge 的 stderr 打出来就能看到。
-    // 不往页面上写 —— 状态栏那个红点背后的日志量足以把截图拖没。
+    data_request: async (key) => ({ok: true, key: String(key || "")}),
     client_log: async (level, message) => {
         if (String(level) === "error" || String(level) === "warning") {
             console.log("CLIENT_LOG " + String(level) + ": " + String(message || "").slice(0, 300));
         }
         return {ok: true};
     },
-    find_game_path: async () => ({ok: true, path: ""}),
+    startup_trace: async () => ({ok: true}),
+    get_installed: async () => PREVIEW.responses.get_installed,
+    get_environment: async () => PREVIEW.responses.get_environment,
+    get_modloaders: async () => PREVIEW.responses.get_modloaders,
+    load_catalog: async () => PREVIEW.responses.load_catalog,
+    get_settings: async () => PREVIEW.responses.get_settings,
+    get_queue: async () => PREVIEW.responses.get_queue,
+    get_developer_servers: async () => PREVIEW.responses.get_developer_servers,
+    get_manager_update: async () => PREVIEW.responses.get_manager_update,
+    get_log_sources: async () => PREVIEW.responses.get_log_sources,
+    find_game_path: async () => PREVIEW.responses.find_game_path,
+    verify_installed: async () => PREVIEW.responses.verify_installed,
 };
+
 window.pywebview = {
     api: new Proxy(METHODS, {
         get(target, name) {
             if (name in target) return target[name];
-            return async () => ({ok: true});
+            return async () => ({
+                ok: false,
+                code: "headless_preview_method_unavailable",
+                message: "该操作没有在当前无头预览中触发：" + String(name),
+            });
         },
     }),
 };
-// installs.js 会用到这两个来自 core.js/i18n.js 的辅助函数；这里给出等价实现，
-// 让预检跑的是真实渲染逻辑，而不是让页面在 ReferenceError 上停住。
-window.tr = (key, values = {}) => {
-    const table = {
-        detectedMods: `${values.count} detected mods`, noInstalled: "No mods detected",
-        missingDepsCount: `${values.count} missing deps`, corrupted: "Corrupted", reinstall: "Reinstall",
-        requested: "User-installed", dependency: "Installed dependency",
-        enableMod: "Enable", disableMod: "Disable",
-        requiresLabel: "Requires", missingLabel: "Missing", incompatibleLabel: "Incompatible", localOnly: "Local only",
+
+// 真实 initialize() 会先进入已安装页；这里等它准备好之后切到命令行指定的页面。
+window.addEventListener("DOMContentLoaded", () => {
+    const targetPage = %(page)s;
+    const focusPackageId = %(focus)s;
+    let tries = 0;
+    const switchPage = () => {
+        if (typeof state === "undefined" || !state.ready) {
+            if (tries++ < 100) window.setTimeout(switchPage, 100);
+            return;
+        }
+        Promise.resolve(showPage(targetPage)).then(() => {
+            if (!focusPackageId) return;
+            window.setTimeout(() => focusPackage(focusPackageId), 800);
+        }).catch((error) => {
+            console.error("preview page switch failed:", error);
+        });
     };
-    return table[key] !== undefined ? table[key] : key;
-};
-window.localized = (values, fallback = "") => {
-    if (!values || typeof values !== "object") return fallback;
-    const entries = Object.entries(values);
-    if (!entries.length) return fallback;
-    // 这个 stub 在 core.js 之前执行，所以运行期才读 state.language。
-    const language = ((window.state && window.state.language) || "zh").toLowerCase();
-    const exact = entries.find(([key]) => key.toLowerCase() === language);
-    if (exact) return exact[1];
-    const related = entries.find(([key]) => key.toLowerCase().split("-", 1)[0] === language);
-    if (related) return related[1];
-    const english = entries.find(([key]) => key.toLowerCase().split("-", 1)[0] === "en");
-    return english ? english[1] : entries[0][1];
-};
-window.addEventListener("pywebviewready", () => window.setTimeout(() => window.showPage("installed"), 250));
-window.setTimeout(() => {
-    if (window.state) {
-        window.state.language = "zh";
-        window.state.languageMode = "zh";
-    }
-    window.showPage("installed");
-}, 600);
+    window.setTimeout(switchPage, 300);
+});
 """
 
 
@@ -443,6 +172,7 @@ def find_edge() -> Path:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Headless client rendering pre-check")
     parser.add_argument("--out", default="artifacts/gui-installed-page.png", help="screenshot output path")
+    parser.add_argument("--app-dir", default=None, help="manager data directory (defaults to the real local app dir)")
     parser.add_argument("--page", default="installed",
                         help="page to show before the screenshot: installed | catalog | packs | translations | downloads | modloaders | settings | about")
     parser.add_argument(
@@ -463,30 +193,28 @@ def main(argv: list[str] | None = None) -> int:
     output = Path(args.out).expanduser().resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     edge = find_edge()
+    app_dir = Path(args.app_dir).expanduser().resolve() if args.app_dir else None
+    payload = collect_real_payloads(app_dir)
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         client = root / "client"
         shutil.copytree(CLIENT_UI, client)
-        stub = STUB % {
-            "installed": json.dumps(INSTALLED_PAYLOAD, ensure_ascii=False),
-            "catalog": json.dumps(CATALOG_PACKAGES, ensure_ascii=False),
-            "modloaders": json.dumps(MODLOADERS_PAYLOAD, ensure_ascii=False),
+        bridge = PREVIEW_BRIDGE % {
+            "payload": json.dumps(payload, ensure_ascii=False),
+            "page": json.dumps(args.page),
+            "focus": json.dumps(args.focus),
         }
-        stub = stub.replace('window.showPage("installed")', f'window.showPage("{args.page}")')
-        if args.focus:
-            # 跳转是异步的（`focusPackage` 自己 await 切页）：等目录加载完再跳，然后才截图。
-            # 用普通定时器而不是 `pywebviewready`：无头预检里那个事件根本不会派发。
-            stub += (
-                f"\nwindow.setTimeout(() => window.focusPackage({json.dumps(args.focus)}), 1500);\n"
-            )
-        (client / "stub-api.js").write_text(stub, encoding="utf-8")
+        (client / "preview-api.js").write_text(bridge, encoding="utf-8")
 
         index = client / "index.html"
         html = index.read_text(encoding="utf-8")
         if "<head>" not in html:
             raise SystemExit("index.html has no <head> to inject into")
-        index.write_text(html.replace("<head>", '<head>\n<script src="stub-api.js"></script>', 1), encoding="utf-8")
+        index.write_text(
+            html.replace("<head>", '<head>\n<script src="preview-api.js"></script>', 1),
+            encoding="utf-8",
+        )
 
         if output.exists():
             output.unlink()

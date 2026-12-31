@@ -1413,8 +1413,128 @@ async function pollQueue(_force = false) {
     }
 }
 
-async function reloadSettings() {
-    const result = await callApi("get_settings");
+function _formatImportSize(size) {
+    const bytes = Number(size) || 0;
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${bytes} B`;
+}
+
+function buildImportPreview(preview) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "import-preview";
+    const facts = document.createElement("dl");
+    facts.className = "import-preview-facts";
+    const addFact = (label, value) => {
+        if (!value) return;
+        const row = document.createElement("div");
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = label;
+        dd.textContent = value;
+        row.append(dt, dd);
+        facts.append(row);
+    };
+    addFact(tr("importZipSource"), preview.archive || "");
+    addFact(tr("importZipVersion"), preview.version || "");
+    addFact(tr("importZipPluginId"), preview.plugin_guid || "");
+    wrapper.append(facts);
+
+    const pluginFiles = (preview.files || []).filter((item) => item.kind === "plugin");
+    const loaderFiles = (preview.files || []).filter((item) => item.kind === "loader");
+    const heading = document.createElement("strong");
+    heading.textContent = `${tr("importZipFiles")} (${pluginFiles.length})`;
+    const list = document.createElement("ul");
+    list.className = "import-preview-files";
+    for (const file of pluginFiles) {
+        const item = document.createElement("li");
+        const path = document.createElement("span");
+        path.textContent = file.target;
+        const size = document.createElement("small");
+        size.textContent = _formatImportSize(file.size);
+        item.append(path, size);
+        list.append(item);
+    }
+    wrapper.append(heading, list);
+
+    if (preview.install_bepinex) {
+        const note = document.createElement("p");
+        note.className = "import-preview-note";
+        note.textContent = tr("importZipBundledLoader", {
+            version: preview.bepinex_version || "",
+            count: loaderFiles.length,
+        });
+        wrapper.append(note);
+    } else if (preview.bepinex_installed && preview.bundled_bepinex) {
+        const note = document.createElement("p");
+        note.className = "import-preview-note";
+        note.textContent = tr("importZipExistingLoader", {count: preview.skipped_runtime || 0});
+        wrapper.append(note);
+    }
+    if ((preview.warnings || []).includes("bepinex_missing")) {
+        const warning = document.createElement("p");
+        warning.className = "import-preview-warning";
+        warning.textContent = tr("importZipNoLoaderWarning");
+        wrapper.append(warning);
+    }
+    const skipped = preview.skipped_runtime || preview.skipped_other;
+    if (skipped) {
+        const note = document.createElement("p");
+        note.className = "import-preview-skipped";
+        note.textContent = tr("importZipSkipped", {
+            runtime: preview.skipped_runtime || 0,
+            other: preview.skipped_other || 0,
+        });
+        wrapper.append(note);
+    }
+    return wrapper;
+}
+
+function setImportZipBusy(busy) {
+    state.importingZip = Boolean(busy);
+    const button = $("#import-zip");
+    if (!button) return;
+    button.disabled = Boolean(busy);
+    button.textContent = tr(busy ? "importZipImporting" : "importZip");
+}
+
+async function importZipFromDialog() {
+    if (state.importingZip) return;
+    const choice = await callApi("choose_zip_file");
+    if (!choice.ok) {
+        resultError(choice);
+        return;
+    }
+    const path = String(choice.path || "");
+    if (!path) return;
+    const previewResult = await callApi("preview_local_zip", path);
+    if (!previewResult.ok) {
+        resultError(previewResult);
+        return;
+    }
+    const preview = previewResult.import_preview || {};
+    const confirmed = await showModal({
+        kicker: tr("importZipKicker"),
+        title: tr("importZipTitle", {name: preview.name || preview.archive || ""}),
+        body: buildImportPreview(preview),
+        confirmText: tr("importZipConfirm"),
+    });
+    if (!confirmed) return;
+    setImportZipBusy(true);
+    try {
+        const result = await callApi("import_local_zip", path);
+        if (!result.ok) {
+            resultError(result);
+            return;
+        }
+        toast(tr("importZipDone", {name: result.name || preview.name || ""}));
+        await refreshInstalled();
+    } finally {
+        setImportZipBusy(false);
+    }
+}
+
+async function reloadSettings() {    const result = await callApi("get_settings");
     if (!result.ok) {
         resultError(result);
         return;

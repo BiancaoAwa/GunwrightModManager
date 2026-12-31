@@ -41,11 +41,11 @@ const state = {
     modalAction: null,
     lastToast: null,
     catalogLoading: true,
+    importingZip: false,
 };
 
 const PAGE_META = {
-    catalog: {kicker: "pageRegistry", title: "catalogTitle", subtitle: () => state.settings.index_url || "—"},
-    packs: {kicker: "pagePacks", title: "packsTitle", subtitle: () => tr("packsSubtitle")},
+    catalog: {kicker: "pageRegistry", title: "catalogTitle", subtitle: () => state.settings.index_url || "—"},    packs: {kicker: "pagePacks", title: "packsTitle", subtitle: () => tr("packsSubtitle")},
     translations: {
         kicker: "pageLocalization",
         title: "translationsTitle",
@@ -62,6 +62,9 @@ const PAGE_META = {
         subtitle: () => tr("versionPrefix", {version: state.version})
     },
 };
+
+// Pages kept in the DOM for compatibility but hidden from the Gunwright UI.
+const HIDDEN_PAGES = new Set(["translations", "diagnosis"]);
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -305,7 +308,7 @@ function updatePageHeader() {
 }
 
 async function showPage(page) {
-    if (!PAGE_META[page]) return;
+    if (!PAGE_META[page] || HIDDEN_PAGES.has(page)) return;
     state.page = page;
     $$(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.pageTarget === page));
     $$(".page").forEach((element) => {

@@ -5,19 +5,30 @@ on:
     branches: [main]
     paths:
       - "gunwright_mod_manager/**"
+      - "registry_core/**"
+      - "resources/builtin/**"
       - "tests/**"
       - "tools/**"
       - "modman.py"
       - "requirements.txt"
+      - "build_exe.ps1"
+      - "build_linux.sh"
       - ".github/workflows/tests.yml"
+      - ".github/workflows/release.yml"
   pull_request:
     paths:
       - "gunwright_mod_manager/**"
+      - "registry_core/**"
+      - "resources/builtin/**"
       - "tests/**"
       - "tools/**"
       - "modman.py"
       - "requirements.txt"
+      - "build_exe.ps1"
+      - "build_linux.sh"
       - ".github/workflows/tests.yml"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,21 +40,32 @@ concurrency:
 jobs:
   unittest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
       - name: Install dependencies
         run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Check bundled runtime files
+        run: |
+          test -s resources/builtin/GunwrightModHub.dll
+          test -s resources/builtin/BepInExLoader.zip
+
+      - name: Syntax-check client UI scripts
+        run: |
+          for file in gunwright_mod_manager/presentation/client_ui/js/*.js; do
+            node --check "$file"
+          done
 
       - name: Run Python tests
         run: python -m unittest discover -s tests -v
