@@ -27,7 +27,7 @@ The manager bundles the Gunwright Mod Hub plugin and BepInEx 6 runtime under `re
 .\.venv\Scripts\python.exe modman.py
 ```
 
-Set the registry index URL in Settings (an HTTPS base URL or a local directory). It is empty by default; until it is filled the catalog page asks for it. The CLI also takes an index directly:
+The default registry index is `https://biancaoawa.github.io/GunwrightRegistry`. Set another HTTPS base URL or a local directory in Settings to override it. The CLI also takes an index directly:
 
 ```powershell
 .\.venv\Scripts\python.exe modman.py --index https://example.com/registry packages

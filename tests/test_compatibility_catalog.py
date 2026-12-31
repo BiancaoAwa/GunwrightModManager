@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from gunwright_mod_manager.application.service import ModManagerService
 from gunwright_mod_manager.domain.errors import CatalogBusyError
@@ -342,7 +343,8 @@ class CatalogVerdictTests(unittest.TestCase):
             )
             api = ClientApi("test", app_dir=app_dir, service_factory=lambda _p: ModManagerService(_p))
             try:
-                result = api.load_catalog()
+                with patch("gunwright_mod_manager.infrastructure.config.DEFAULT_INDEX_URL", ""):
+                    result = api.load_catalog()
             finally:
                 self._close(api)
 

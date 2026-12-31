@@ -14,7 +14,7 @@ from gunwright_mod_manager.infrastructure.config import (
     effective_proxy_url,
     language_from_locale_name,
 )
-from gunwright_mod_manager.infrastructure.defaults import DEFAULT_INDEX_URL
+from gunwright_mod_manager.infrastructure.defaults import DEFAULT_INDEX_URL, HOSTED_REGISTRY_URL
 from gunwright_mod_manager.utilities.ui_values import normalize_text_scale
 from gunwright_mod_manager.utilities.urls import normalize_github_proxy_url, normalize_proxy_url
 
@@ -42,8 +42,8 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn("secret.example", persisted)
         self.assertIn("test-server", persisted)
 
-    def test_default_index_is_empty_until_a_registry_is_configured(self):
-        self.assertEqual(DEFAULT_INDEX_URL, "")
+    def test_default_index_points_at_the_hosted_registry(self):
+        self.assertEqual(DEFAULT_INDEX_URL, HOSTED_REGISTRY_URL)
 
     def test_language_name_handles_windows_chinese_locale(self):
         self.assertEqual(language_from_locale_name("Chinese (Simplified)_China"), "zh")
@@ -76,6 +76,7 @@ class ConfigTests(unittest.TestCase):
             config = ConfigStore(Path(temporary)).load()
         self.assertEqual(config["game_path"], "")
         self.assertEqual(config["index_url"], "")
+        self.assertEqual(effective_index_url(config), DEFAULT_INDEX_URL)
         self.assertFalse(config["proxy_enabled"])
         self.assertEqual(config["proxy_url"], "")
         self.assertFalse(config["github_proxy_enabled"])

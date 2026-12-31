@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from .api_constants import MANAGER_REPOSITORY
+from .api_constants import MANAGER_REPOSITORY, REGISTRY_WEBSITE_URL
 from .controllers import (
     CatalogController,
     DeveloperServerController,
@@ -937,7 +937,14 @@ class ClientApi:
             if parsed.scheme != "https" or not parsed.hostname:
                 raise ValueError("only HTTPS links can be opened")
             host = parsed.hostname.casefold()
-            if host != "github.com":
+            registry_site = urlparse(REGISTRY_WEBSITE_URL)
+            registry_host = (registry_site.hostname or "").casefold()
+            registry_path = registry_site.path.rstrip("/").casefold()
+            if host == registry_host:
+                path = parsed.path.rstrip("/").casefold()
+                if path != registry_path and not path.startswith(registry_path + "/"):
+                    raise ValueError("registry link is outside the registry site")
+            elif host != "github.com":
                 raise ValueError("link host is not allowed")
             if host == "github.com":
                 if parsed.path.rstrip("/").casefold() == "/login/device":

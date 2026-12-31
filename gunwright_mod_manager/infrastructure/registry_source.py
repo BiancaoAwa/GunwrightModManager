@@ -34,7 +34,7 @@ class RegistrySourceLoader:
             documents: Sequence[str] = DOCUMENT_NAMES,
     ) -> Registry:
         if not isinstance(source, Path) and not str(source).strip():
-            # 这个分支默认留空（索引由用户或私有服务器提供），空地址要说到点子上。
+            # The default index is empty on branches without a hosted registry; an empty URL must fail clearly.
             raise RegistryNotConfiguredError("registry index URL is not configured; fill it in Settings")
         if isinstance(source, Path):
             return self._load_directory(source, documents=documents)

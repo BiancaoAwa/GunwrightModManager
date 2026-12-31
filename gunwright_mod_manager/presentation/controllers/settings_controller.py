@@ -22,6 +22,7 @@ from ...infrastructure.config import (
     DEFAULT_PROXY_URL,
     detect_game_path,
     effective_game_path,
+    effective_index_url,
 )
 from ...utilities.ui_values import normalize_text_scale
 from ...utilities.urls import normalize_github_proxy_url, normalize_proxy_url
@@ -92,7 +93,7 @@ class SettingsController(ApiController):
             "debug_active": self._debug_override or self.config.get("debug") is True,
             "language": str(self.config.get("language", "auto")),
             "game_path": str(self.config.get("game_path", "") or ""),
-            "index_url": str(self.config.get("index_url", "") or ""),
+            "index_url": effective_index_url(self.config),
             "index_placeholder": DEFAULT_INDEX_URL,
             "proxy_enabled": self.config.get("proxy_enabled") is True,
             "proxy_url": str(self.config.get("proxy_url", "") or ""),

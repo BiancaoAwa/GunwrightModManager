@@ -27,7 +27,7 @@ Gunwright 的模组管理器桌面客户端（Windows WebView2，Linux Qt WebVie
 .\.venv\Scripts\python.exe modman.py
 ```
 
-设置页可填“Registry 索引地址”（HTTPS 地址前缀或本地目录）；默认留空，未填时目录页提示去设置里填写。也可以直接给 CLI 传索引：
+默认 Registry 索引地址为 `https://biancaoawa.github.io/GunwrightRegistry`；可在设置页改成其他 HTTPS 地址前缀或本地目录覆盖。也可以直接给 CLI 传索引：
 
 ```powershell
 .\.venv\Scripts\python.exe modman.py --index https://example.com/registry packages

@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 from gunwright_mod_manager.domain.errors import RegistryError
 from gunwright_mod_manager.application.service import ModManagerService
+from gunwright_mod_manager.infrastructure.defaults import DEFAULT_INDEX_URL
 from gunwright_mod_manager.infrastructure.registry_source import PACKAGES_NAME
 
 
@@ -91,8 +92,9 @@ class RegistrySourceTests(unittest.TestCase):
                 service.load_registry("")
         self.assertEqual(getattr(caught.exception, "code", ""), "registry_not_configured")
 
-    def test_settings_without_an_index_keep_the_source_empty(self):
+    def test_settings_without_an_index_fall_back_to_the_default_registry(self):
         from gunwright_mod_manager.presentation.api_support import source_from_config
 
-        self.assertEqual(source_from_config({"index_url": ""}), "")
-        self.assertEqual(source_from_config({"index_url": "  "}), "")
+        self.assertEqual(source_from_config({"index_url": ""}), DEFAULT_INDEX_URL)
+        self.assertEqual(source_from_config({"index_url": "  "}), DEFAULT_INDEX_URL)
+        self.assertEqual(source_from_config({"index_url": " index.json "}), "index.json")
