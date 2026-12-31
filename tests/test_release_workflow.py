@@ -32,7 +32,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("target_commitish", workflow)
         self.assertIn("-F draft=true", workflow)
         self.assertIn("-F body=@release-notes.md", workflow)
-        self.assertIn("releases/tags/$TAG", workflow)
+        self.assertIn("releases?per_page=100", workflow)
+        self.assertIn("--paginate", workflow)
         self.assertIn("gh release upload", workflow)
         self.assertNotIn("gh release create", workflow)
 
