@@ -34,7 +34,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("-F body=@release-notes.md", workflow)
         self.assertIn("releases?per_page=100", workflow)
         self.assertIn("--paginate", workflow)
-        self.assertIn("gh release upload", workflow)
+        self.assertIn("--data-binary", workflow)
+        self.assertNotIn("gh release upload", workflow)
         self.assertNotIn("gh release create", workflow)
 
     def test_release_assets_match_self_update_contract(self):
