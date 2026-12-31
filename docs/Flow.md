@@ -14,7 +14,7 @@ flowchart TB
     lic["LICENSE"]
     subgraph PKG["gunwright_mod_manager/"]
       dom["domain/<br/>models, semver, registry, errors"]
-      app["application/<br/>service, solver, preparer, adoption, local_mods, catalog, install_queue"]
+      app["application/<br/>service, solver, preparer, adoption, local_mods, local_import, catalog, install_queue"]
       ids["application/identifiers/<br/>bepinex.py, melonloader.py"]
       inf["infrastructure/<br/>game_locator.py, game_version.py, known_folders.py,<br/>config.py, defaults.py, installer.py, registry_source.py,<br/>dll_metadata.py, processes, log_upload.py, self_update.py, ..."]
       infra_ps["infrastructure/private_servers/<br/>developer servers, trust, GitHub login"]
@@ -54,7 +54,7 @@ flowchart TB
   end
   subgraph TODO["TODO"]
     t1["Registry index URL is empty by default;<br/>catalog needs a user-supplied URL"]
-    t2["Log upload endpoint is empty;<br/>upload returns log_upload_disabled"]
+    t2["Log upload endpoint is empty and its entry is hidden with Diagnosis;<br/>upload still returns log_upload_disabled"]
     t3["Game directory has no Steam auto-detection;<br/>set GUNWRIGHT_GAME_PATH or --game-path"]
   end
   build --> exe
@@ -87,5 +87,5 @@ The code contains no `TODO` or `KNOWN` markers; the gaps below are the known gap
 | Item | Impact |
 |---|---|
 | Registry index URL defaults to empty | The catalog, loader list and package operations need a registry URL entered in Settings or passed with `--index` / `--index-dir`. |
-| Log upload endpoint is empty | "Upload log" always fails with `log_upload_disabled` until `web_gui.LOG_UPLOAD_ENDPOINT` is pointed at a user-owned HTTPS endpoint. |
+| Log upload endpoint is empty | "Upload log" is hidden with the Diagnosis page and the API always returns `log_upload_disabled` until `web_gui.LOG_UPLOAD_ENDPOINT` is pointed at a user-owned HTTPS endpoint. |
 | No Steam library detection for the game path | The game directory must come from `GUNWRIGHT_GAME_PATH`, the working directory, the executable's directory, or `--game-path`. |

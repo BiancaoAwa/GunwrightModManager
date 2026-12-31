@@ -1,8 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-31
 
 ### Added
+- feat(import): import local mod ZIP archives from the installed page with a preview before install
+- feat(ui): add a Gunwright blueprint theme
 - feat(game): detect the game directory from env, cwd or frozen exe dir
 - feat(game): read the game version from the `demo0.2.9` marker in `GunwrightDemo_Data`
 - feat(userdata): resolve `{UserData}` to the LocalLow `Gunwright Beta` directory
@@ -11,6 +13,8 @@
 - feat(game): add game-path and game-version tests for the new locator
 
 ### Changed
+- chore(ui): hide the translation, diagnosis and developer-server entries
+- chore(version): bump `APP_VERSION` to 1.0.0
 - refactor(package): rename the Python package to `gunwright_mod_manager`
 - refactor(identifiers): track the BepInEx 6 `dotnet` directory with `BepInEx`
 - chore(version): restart `APP_VERSION` at 0.1.0 for this fork

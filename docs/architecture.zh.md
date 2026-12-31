@@ -36,6 +36,7 @@ domain 模块不得导入 application、infrastructure 或 presentation。
 - `preparer.py`：下载校验与安装计划准备
 - `adoption.py`：接管已有的游戏文件
 - `local_mods.py`：由磁盘、注册表与状态汇总出的本地模组清单
+- `local_import.py`：读取本地模组 ZIP、识别插件文件并预览/导入到安装管线
 - `identifiers/`：按运行时区分的模组标识符——运行时检测、某运行时已安装的供给方所提供
   的目录，以及其中条目的身份规则
 - `catalog.py`：并发加载目录 Release

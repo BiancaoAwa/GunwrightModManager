@@ -43,6 +43,12 @@ CLI 全局参数写在子命令前：`--index`、`--index-dir`、`--game-path`�
 - 扫描已安装页时会识别未受控 DLL；只有文件名、安装目标与 GitHub Release 的 SHA-256 完全匹配且唯一时才自动接管，其余标为“仅本地”。
 - 整合包是 `kind: "pack"` 的条目，成员是包的安装依赖，卸载时跟着走（用户点名安装或被别的包依赖的除外）；`install.mode: "patch"` 的包覆盖文件前先归档原件，卸载时还原。
 - 加载器是 `kind: "modloader"` 的条目，安装、更新、卸载与模组走同一条管线；卸载按安装时落地的顶层目录与代理文件交还。
+- 已安装页的“导入 ZIP”可导入本地模组压缩包：先预览识别出的插件 DLL、版本与将安装的文件，确认后再走同一条安装管线；非插件运行时文件会被跳过，游戏未装 BepInEx 且压缩包自带完整运行时则一并安装加载器。
+
+## 界面
+
+- 导航只保留已安装、目录、整合包、加载器、下载、设置、关于；翻译、错误修复与设置里的开发者服务器入口已隐藏（页面仍在，但不显示在导航中）。
+- 界面使用 Gunwright 蓝图风格：深海军蓝底、浅蓝细网格、双线外框与等宽标签。
 
 ## 测试与构建
 
@@ -63,7 +69,7 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 ## 隐私与边界
 
 - 不含遥测与使用统计。
-- 日志上传入口保留在界面里，但本分支未配置上传地址，点击后返回 `log_upload_disabled`，不会发出数据；要启用请把 `web_gui.LOG_UPLOAD_ENDPOINT` 指向自己控制的 HTTPS 接口（见 [日志上传](docs/log-upload-design.zh.md)）。
+- 日志上传入口随错误修复页一起隐藏，且本分支未配置上传地址：即使被调用也返回 `log_upload_disabled`，不会发出数据；要启用请把 `web_gui.LOG_UPLOAD_ENDPOINT` 指向自己控制的 HTTPS 接口（见 [日志上传](docs/log-upload-design.zh.md)）。
 - 其余网络访问只读取数据：Registry 索引与模组 Release 元数据、模组 README、管理器自身的更新检查（`BiancaoAwa/GunwrightModManager` 的 GitHub Release）。
 - 只接受 HTTPS Registry 与 Release 地址；外部资产只允许 `modloader` 包声明的主机白名单；ZIP 解压限制条目数、体积与压缩比并拒绝绝对路径与 `..`。
 - 文件只能落在安装规则声明的根（`{Gunwright}`、`{UserData}`）之内；被用户改过的文件卸载时保留。
@@ -74,6 +80,18 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 - [docs/architecture.zh.md](docs/architecture.zh.md)（[English](docs/architecture.en.md)）：模块划分
 - [docs/Flow.zh.md](docs/Flow.zh.md)（[English](docs/Flow.md)）：仓库结构、构建产物与待完成项
 - [docs/log-upload-design.zh.md](docs/log-upload-design.zh.md)
+
+## 原始管理器仓库
+
+本管理器源自 Sprocket Mod Manager 生态，相关仓库如下：
+
+| 仓库 | 说明 |
+|---|---|
+| [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) | 上游主仓库（公开，AGPL-3.0） |
+| [furryaxw/sprocket-mods](https://github.com/furryaxw/sprocket-mods) | 上游旧名归档镜像（只读） |
+| [madisavage/SprocketModManager](https://github.com/madisavage/SprocketModManager) | 上游的社区 fork |
+| [RoanWassink/SprocketModManager](https://github.com/RoanWassink/SprocketModManager) | 上游的社区 fork |
+| [BiancaoAwa/GunwrightModManager](https://github.com/BiancaoAwa/GunwrightModManager) | 本项目（从上游改写适配 Gunwright，私有） |
 
 ## License
 

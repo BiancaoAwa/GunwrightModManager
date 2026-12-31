@@ -626,6 +626,15 @@ class ClientApi:
     def remove(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return self._installation_controller.remove(*args, **kwargs)
 
+    def choose_zip_file(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return self._installation_controller.choose_zip_file(*args, **kwargs)
+
+    def preview_local_zip(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return self._installation_controller.preview_local_zip(*args, **kwargs)
+
+    def import_local_zip(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return self._installation_controller.import_local_zip(*args, **kwargs)
+
     def kill_gunwright(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return self._installation_controller.kill_gunwright(*args, **kwargs)
 

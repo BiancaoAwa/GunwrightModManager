@@ -14,7 +14,7 @@ flowchart TB
     lic["LICENSE"]
     subgraph PKG["gunwright_mod_manager/"]
       dom["domain/<br/>models、semver、registry、errors"]
-      app["application/<br/>service、solver、preparer、adoption、local_mods、catalog、install_queue"]
+      app["application/<br/>service、solver、preparer、adoption、local_mods、local_import、catalog、install_queue"]
       ids["application/identifiers/<br/>bepinex.py、melonloader.py"]
       inf["infrastructure/<br/>game_locator.py、game_version.py、known_folders.py、<br/>config.py、defaults.py、installer.py、registry_source.py、<br/>dll_metadata.py、processes、log_upload.py、self_update.py 等"]
       infra_ps["infrastructure/private_servers/<br/>开发者服务器、信任协商、GitHub 登录"]
@@ -54,7 +54,7 @@ flowchart TB
   end
   subgraph TODO["TODO"]
     t1["Registry 索引地址默认为空；<br/>目录页需要用户填写"]
-    t2["日志上传地址为空；<br/>上传返回 log_upload_disabled"]
+    t2["日志上传地址为空且入口随错误修复页隐藏；<br/>上传仍返回 log_upload_disabled"]
     t3["游戏目录没有 Steam 自动检测；<br/>用 GUNWRIGHT_GAME_PATH 或 --game-path"]
   end
   build --> exe
@@ -87,5 +87,5 @@ flowchart TB
 | 项 | 影响范围 |
 |---|---|
 | Registry 索引地址默认为空 | 目录、加载器清单与包操作需要先在设置里填写索引地址，或用 `--index` / `--index-dir` 传入。 |
-| 日志上传地址为空 | 「上传日志」固定返回 `log_upload_disabled`，直到把 `web_gui.LOG_UPLOAD_ENDPOINT` 指向自己的 HTTPS 接口。 |
+| 日志上传地址为空 | 「上传日志」随错误修复页隐藏，接口固定返回 `log_upload_disabled`，直到把 `web_gui.LOG_UPLOAD_ENDPOINT` 指向自己的 HTTPS 接口。 |
 | 游戏目录没有 Steam 库检测 | 游戏目录只能来自 `GUNWRIGHT_GAME_PATH`、当前工作目录、打包 EXE 所在目录或 `--game-path`。 |

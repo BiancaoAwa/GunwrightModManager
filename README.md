@@ -43,6 +43,12 @@ The manager log is `<manager data directory>\Latest.log`. Every start rotates th
 - Scanning the installed page finds unmanaged DLLs. A file is adopted only when its name, install target, and SHA-256 from a GitHub Release match uniquely; everything else is listed as local-only.
 - Packs are `kind: "pack"` entries. Members are install dependencies of the pack and are removed with it unless the user installed them directly or another pack needs them. Packages with `install.mode: "patch"` archive overwritten files first and restore them on removal.
 - Loaders are `kind: "modloader"` entries. Install, update, and removal use the same pipeline as mods; removal gives back the top-level directories and proxy files recorded at install time.
+- "Import ZIP" on the Installed page imports a local mod archive: it previews the detected plugin DLLs, version, and files to install, then runs the same install pipeline after confirmation. Non-plugin runtime files are skipped; if the game has no BepInEx and the archive bundles a full runtime, the loader is installed along with the plugin.
+
+## Interface
+
+- Navigation keeps Installed, Catalog, Packs, Loaders, Downloads, Settings, and About; Translations, Diagnosis, and the developer-server section in Settings are hidden (the pages remain in the DOM but are not reachable from the sidebar).
+- The UI uses a Gunwright blueprint theme: deep navy drafting paper, fine cyan grid, double-line frame, and monospaced labels.
 
 ## Tests and build
 
@@ -63,7 +69,7 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 ## Privacy and boundaries
 
 - No telemetry or usage statistics.
-- The log upload entry stays in the UI, but this fork configures no upload endpoint: it returns `log_upload_disabled` and sends nothing. To enable it, point `web_gui.LOG_UPLOAD_ENDPOINT` at an HTTPS endpoint you control (see [log upload](docs/log-upload-design.en.md)).
+- The log upload entry is hidden together with the Diagnosis page, and this fork configures no upload endpoint: even if called it returns `log_upload_disabled` and sends nothing. To enable it, point `web_gui.LOG_UPLOAD_ENDPOINT` at an HTTPS endpoint you control (see [log upload](docs/log-upload-design.en.md)).
 - All other network access is read-only: registry index and mod release metadata, mod READMEs, and the manager's own update check against GitHub Releases of `BiancaoAwa/GunwrightModManager`.
 - Only HTTPS registry and release URLs are accepted; external assets require a host allow-list declared by a `modloader` package; ZIP extraction limits entry count, size, and compression ratio and rejects absolute paths and `..`.
 - Files may only land under roots declared by install rules (`{Gunwright}`, `{UserData}`); files modified by the user are kept on removal.
@@ -74,6 +80,18 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 - [docs/architecture.en.md](docs/architecture.en.md) ([中文](docs/architecture.zh.md)): module layout
 - [docs/Flow.md](docs/Flow.md) ([中文](docs/Flow.zh.md)): repository structure, build outputs, open work
 - [docs/log-upload-design.en.md](docs/log-upload-design.en.md)
+
+## Upstream manager repositories
+
+This manager comes from the Sprocket Mod Manager family:
+
+| Repository | Notes |
+|---|---|
+| [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) | Upstream main repository (public, AGPL-3.0) |
+| [furryaxw/sprocket-mods](https://github.com/furryaxw/sprocket-mods) | Archived compatibility mirror under the old name (read-only) |
+| [madisavage/SprocketModManager](https://github.com/madisavage/SprocketModManager) | Community fork of upstream |
+| [RoanWassink/SprocketModManager](https://github.com/RoanWassink/SprocketModManager) | Community fork of upstream |
+| [BiancaoAwa/GunwrightModManager](https://github.com/BiancaoAwa/GunwrightModManager) | This project (Gunwright adaptation, private) |
 
 ## License
 
