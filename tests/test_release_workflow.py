@@ -23,6 +23,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("ubuntu-latest", workflow)
         self.assertIn("build_exe.ps1 -SkipInstall", workflow)
         self.assertIn("sh build_linux.sh", workflow)
+        self.assertNotIn("shell: ${{", workflow)
         self.assertIn("actions/upload-artifact@v7", workflow)
         self.assertIn("actions/download-artifact@v8", workflow)
         self.assertIn("github.ref_type == 'tag'", workflow)

@@ -71,12 +71,10 @@ jobs:
           - os: windows-latest
             platform: windows-x64
             asset: GunwrightModManager.exe
-            build_shell: pwsh
             build_command: .\build_exe.ps1 -SkipInstall
           - os: ubuntu-latest
             platform: linux-x64
             asset: GunwrightModManager-linux-x64
-            build_shell: bash
             build_command: sh build_linux.sh
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -104,7 +102,6 @@ jobs:
           python -c "import pathlib, subprocess; [subprocess.run(['node', '--check', str(path)], check=True) for path in sorted(pathlib.Path('gunwright_mod_manager/presentation/client_ui/js').glob('*.js'))]"
 
       - name: Build executable
-        shell: ${{ matrix.build_shell }}
         run: ${{ matrix.build_command }}
 
       - name: Write SHA-256 checksum
