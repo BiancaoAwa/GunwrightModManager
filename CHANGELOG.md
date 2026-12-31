@@ -5,6 +5,9 @@
 ### Added
 - feat(registry): use the hosted GunwrightRegistry index by default
 
+### Removed
+- build(release): drop the Linux build script, CI build matrix entry and release assets; releases are Windows-only
+
 ## [1.0.0] - 2027-01-01
 
 ### Added

@@ -15,14 +15,16 @@ class ReleaseWorkflowTests(unittest.TestCase):
     def test_single_release_workflow_replaces_split_builds(self):
         self.assertFalse((WORKFLOWS / "build-windows.yml").exists())
         self.assertFalse((WORKFLOWS / "build-linux.yml").exists())
+        self.assertFalse((ROOT / "build_linux.sh").exists())
 
         workflow = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
         self.assertIn('tags:\n      - "v*"', workflow)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("windows-latest", workflow)
-        self.assertIn("ubuntu-latest", workflow)
         self.assertIn("build_exe.ps1 -SkipInstall", workflow)
-        self.assertIn("sh build_linux.sh", workflow)
+        self.assertNotIn("build_linux.sh", workflow)
+        self.assertNotIn("linux-x64", workflow)
+        self.assertNotIn("ubuntu-latest\n            platform", workflow)
         self.assertNotIn("shell: ${{", workflow)
         self.assertNotIn("from modman import APP_VERSION", workflow)
         self.assertIn("assert not missing", workflow)
@@ -41,30 +43,27 @@ class ReleaseWorkflowTests(unittest.TestCase):
     def test_release_assets_match_self_update_contract(self):
         workflow = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
         template = (ROOT / ".github" / "RELEASE_NOTES_TEMPLATE.md").read_text(encoding="utf-8")
-        for asset in MANAGER_ASSET_NAMES.values():
-            with self.subTest(asset=asset):
-                self.assertIn(asset, workflow)
-                self.assertIn(asset + CHECKSUM_SUFFIX, workflow)
-                self.assertIn(asset, template)
+        asset = MANAGER_ASSET_NAMES["win32"]
+        self.assertIn(asset, workflow)
+        self.assertIn(asset + CHECKSUM_SUFFIX, workflow)
+        self.assertIn(asset, template)
+        self.assertNotIn("linux-x64", workflow)
+        self.assertNotIn("linux-x64", template)
+        self.assertNotIn("Linux", workflow)
+        self.assertNotIn("Linux", template)
 
     def test_workflows_and_scripts_check_bundled_runtime(self):
         for relative in (
             ".github/workflows/release.yml",
             ".github/workflows/tests.yml",
             "build_exe.ps1",
-            "build_linux.sh",
         ):
             with self.subTest(file=relative):
                 text = self._read(relative)
                 self.assertIn("GunwrightModHub.dll", text)
                 self.assertIn("BepInExLoader.zip", text)
 
-        for relative in ("build_exe.ps1", "build_linux.sh"):
-            with self.subTest(file=relative):
-                self.assertIn("resources/builtin", self._read(relative).replace("\\", "/"))
-
-    def test_linux_build_script_uses_lf(self):
-        self.assertNotIn(b"\r\n", (ROOT / "build_linux.sh").read_bytes())
+        self.assertIn("resources/builtin", self._read("build_exe.ps1").replace("\\", "/"))
 
     def test_changelog_contains_current_release_notes(self):
         from modman import APP_VERSION

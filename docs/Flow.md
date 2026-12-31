@@ -29,7 +29,7 @@ flowchart TB
     tools["tools/<br/>gui_render_check.py, pack_fixture.py, metadata_cache_stats.py"]
     docs["docs/<br/>architecture.*, Flow.*, log-upload-design.*"]
     wf[".github/workflows/<br/>tests.yml, release.yml"]
-    build["build_exe.ps1, build_exe.bat, build_linux.sh"]
+    build["build_exe.ps1, build_exe.bat"]
     entry --> pres
     pres --> ctrl
     pres --> ui
@@ -47,7 +47,6 @@ flowchart TB
   subgraph ART["Build artifacts and temporary files (not committed)"]
     exe["dist/GunwrightModManager.exe<br/>PyInstaller one-file, windowed"]
     vf["dist/file_version_info.txt<br/>generated Windows version resource"]
-    lin["dist/GunwrightModManager-linux-x64"]
     pyc["__pycache__/, *.pyc"]
     venv[".venv/"]
     spec["*.spec"]
@@ -58,7 +57,6 @@ flowchart TB
   end
   build --> exe
   build --> vf
-  build --> lin
   entry --> pyc
   req --> venv
   entry --> spec
@@ -73,12 +71,10 @@ The source tree above is the complete top level; every node was taken from the r
 | `dist/GunwrightModManager.exe` | `build_exe.ps1` (PyInstaller `--onefile --windowed`, name `GunwrightModManager`) | no (`dist/` is ignored) |
 | `dist/GunwrightModManager.exe.sha256` | `release.yml` | no |
 | `dist/file_version_info.txt` | `build_exe.ps1`, generated from `APP_VERSION` | no |
-| `dist/GunwrightModManager-linux-x64` | `build_linux.sh` / `release.yml` | no |
-| `dist/GunwrightModManager-linux-x64.sha256` | `release.yml` | no |
 | `__pycache__/`, `*.pyc`, `*.spec` | Python imports and PyInstaller | no |
 | `.venv/` | local virtual environment | no |
 
-Release assets are attached to `v<APP_VERSION>` tags by `release.yml`: it runs tests and script syntax checks first, builds Windows and Linux executables in parallel, verifies the `.sha256` files, and uploads them to one draft GitHub Release whose notes are seeded from the matching `CHANGELOG.md` section. `workflow_dispatch` builds artifacts only and does not create a release. The Gunwright Mod Hub plugin and BepInEx 6 archive in `resources/builtin/` are packaged into the executables. Clean temporary output by deleting `dist/`, `build/`, `*.spec`, and `__pycache__/` directories; delete `.venv/` to drop the local environment.
+Release assets are attached to `v<APP_VERSION>` tags by `release.yml`: it runs tests and script syntax checks first, builds the Windows executable, verifies the `.sha256` file, and uploads it to a draft GitHub Release whose notes are seeded from the matching `CHANGELOG.md` section. `workflow_dispatch` builds artifacts only and does not create a release. The Gunwright Mod Hub plugin and BepInEx 6 archive in `resources/builtin/` are packaged into the executable. Clean temporary output by deleting `dist/`, `build/`, `*.spec`, and `__pycache__/` directories; delete `.venv/` to drop the local environment.
 
 ## Open work
 
@@ -86,6 +82,5 @@ The code contains no `TODO` or `KNOWN` markers; the gaps below are the known gap
 
 | Item | Impact |
 |---|---|
-| Registry index URL defaults to empty | The catalog, loader list and package operations need a registry URL entered in Settings or passed with `--index` / `--index-dir`. |
 | Log upload endpoint is empty | "Upload log" is hidden with the Diagnosis page and the API always returns `log_upload_disabled` until `web_gui.LOG_UPLOAD_ENDPOINT` is pointed at a user-owned HTTPS endpoint. |
 | No Steam library detection for the game path | The game directory must come from `GUNWRIGHT_GAME_PATH`, the working directory, the executable's directory, or `--game-path`. |

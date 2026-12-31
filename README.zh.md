@@ -62,8 +62,8 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 ```
 
 - 测试：`tests\`，UI 渲染相关用例需要 `PATH` 里有 Node。
-- 打包：`build_exe.ps1` 产出 `dist\GunwrightModManager.exe`（`--onefile --windowed`）；Linux 用 `sh build_linux.sh` 产出 `dist/GunwrightModManager-linux-x64`。版本号取自 `modman.py` 的 `APP_VERSION`，发版时 tag 必须是 `v<版本>`。
-- CI：`.github/workflows/tests.yml` 跑单测并检查客户端脚本语法；`.github/workflows/release.yml` 在 `v*` 标签上（或手动 `workflow_dispatch` 只构建不发布）并行构建 Windows 与 Linux 产物，校验校验和，再统一上传到同一份草稿 GitHub Release，说明从 `CHANGELOG.md` 对应版本段落生成。
+- 打包：`build_exe.ps1` 产出 `dist\GunwrightModManager.exe`（`--onefile --windowed`）。版本号取自 `modman.py` 的 `APP_VERSION`，发版时 tag 必须是 `v<版本>`。
+- CI：`.github/workflows/tests.yml` 跑单测并检查客户端脚本语法；`.github/workflows/release.yml` 在 `v*` 标签上（或手动 `workflow_dispatch` 只构建不发布）构建 Windows 产物，校验校验和，再上传到草稿 GitHub Release，说明从 `CHANGELOG.md` 对应版本段落生成。
 - 打包脚本会先检查 `resources\builtin\` 里的内置文件，缺失时直接报错。
 
 ## 卸载
