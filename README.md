@@ -62,8 +62,8 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # and the
 ```
 
 - Tests live in `tests\`; UI render tests need `node` on `PATH`.
-- `build_exe.ps1` produces `dist\GunwrightModManager.exe` (`--onefile --windowed`); `sh build_linux.sh` produces `dist/GunwrightModManager-linux-x64`. Both scripts require the bundled files in `resources\builtin\` and package them into the executable. The version comes from `APP_VERSION` in `modman.py`; release tags must be `v<version>`.
-- CI: `.github/workflows/tests.yml` runs the test suite and syntax-checks the client scripts. `.github/workflows/release.yml` runs on `v*` tags (or manually with `workflow_dispatch` for non-release builds), builds Windows and Linux artifacts, verifies their checksums, and uploads them to one draft GitHub Release with notes seeded from `CHANGELOG.md`.
+- `build_exe.ps1` produces `dist\GunwrightModManager.exe` (`--onefile --windowed`). It requires the bundled files in `resources\builtin\` and packages them into the executable. The version comes from `APP_VERSION` in `modman.py`; release tags must be `v<version>`.
+- CI: `.github/workflows/tests.yml` runs the test suite and syntax-checks the client scripts. `.github/workflows/release.yml` runs on `v*` tags (or manually with `workflow_dispatch` for non-release builds), builds the Windows artifact, verifies its checksum, and uploads it to a draft GitHub Release with notes seeded from `CHANGELOG.md`.
 
 ## Uninstalling
 
