@@ -25,6 +25,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("sh build_linux.sh", workflow)
         self.assertNotIn("shell: ${{", workflow)
         self.assertNotIn("from modman import APP_VERSION", workflow)
+        self.assertIn("assert not missing", workflow)
         self.assertIn("actions/upload-artifact@v7", workflow)
         self.assertIn("actions/download-artifact@v8", workflow)
         self.assertIn("github.ref_type == 'tag'", workflow)
