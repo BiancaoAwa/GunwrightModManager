@@ -81,17 +81,9 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 - [docs/Flow.md](docs/Flow.md) ([中文](docs/Flow.zh.md)): repository structure, build outputs, open work
 - [docs/log-upload-design.en.md](docs/log-upload-design.en.md)
 
-## Upstream manager repositories
+## Upstream manager repository
 
-This manager comes from the Sprocket Mod Manager family:
-
-| Repository | Notes |
-|---|---|
-| [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) | Upstream main repository (public, AGPL-3.0) |
-| [furryaxw/sprocket-mods](https://github.com/furryaxw/sprocket-mods) | Archived compatibility mirror under the old name (read-only) |
-| [madisavage/SprocketModManager](https://github.com/madisavage/SprocketModManager) | Community fork of upstream |
-| [RoanWassink/SprocketModManager](https://github.com/RoanWassink/SprocketModManager) | Community fork of upstream |
-| [BiancaoAwa/GunwrightModManager](https://github.com/BiancaoAwa/GunwrightModManager) | This project (Gunwright adaptation, private) |
+Upstream source: [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager)
 
 ## License
 

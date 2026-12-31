@@ -83,15 +83,7 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 
 ## 原始管理器仓库
 
-本管理器源自 Sprocket Mod Manager 生态，相关仓库如下：
-
-| 仓库 | 说明 |
-|---|---|
-| [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) | 上游主仓库（公开，AGPL-3.0） |
-| [furryaxw/sprocket-mods](https://github.com/furryaxw/sprocket-mods) | 上游旧名归档镜像（只读） |
-| [madisavage/SprocketModManager](https://github.com/madisavage/SprocketModManager) | 上游的社区 fork |
-| [RoanWassink/SprocketModManager](https://github.com/RoanWassink/SprocketModManager) | 上游的社区 fork |
-| [BiancaoAwa/GunwrightModManager](https://github.com/BiancaoAwa/GunwrightModManager) | 本项目（从上游改写适配 Gunwright，私有） |
+上游源码：[furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager)
 
 ## License
 
