@@ -976,8 +976,8 @@ select option {
     gap: 16px;
     padding: 8px 10px;
     border: 1px solid var(--line-soft);
-    border-radius: 3px;
-    background: #141819;
+    border-radius: 0;
+    background: rgba(5, 22, 38, 0.72);
     font: 0.6875rem/0.9375rem "Cascadia Mono", Consolas, monospace;
 }
 
@@ -2973,6 +2973,33 @@ select option {
 .detail-topline > span {
     color: var(--accent);
     letter-spacing: 0.1em;
+}
+
+.toggle-input {
+    border-color: var(--line);
+    background: #082033;
+}
+
+.toggle-input::after {
+    background: #a9c6d9;
+}
+
+.toggle-input:checked {
+    border-color: var(--accent);
+    background: var(--accent-quiet);
+}
+
+.toggle-input:checked::after {
+    background: var(--accent);
+}
+
+.proxy-setting input[type="url"]:disabled {
+    color: var(--muted);
+    background: rgba(5, 22, 38, 0.55);
+}
+
+.range-control input[type="range"] {
+    accent-color: var(--accent);
 }
 
 .empty-detail, .empty-list, .loading-state {
