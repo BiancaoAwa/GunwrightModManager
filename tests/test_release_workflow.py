@@ -29,9 +29,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("actions/upload-artifact@v7", workflow)
         self.assertIn("actions/download-artifact@v8", workflow)
         self.assertIn("github.ref_type == 'tag'", workflow)
-        self.assertIn("--verify-tag", workflow)
-        self.assertIn("--draft", workflow)
+        self.assertIn("target_commitish", workflow)
+        self.assertIn("-F draft=true", workflow)
+        self.assertIn("-F body=@release-notes.md", workflow)
+        self.assertIn("releases/tags/$TAG", workflow)
         self.assertIn("gh release upload", workflow)
+        self.assertNotIn("gh release create", workflow)
 
     def test_release_assets_match_self_update_contract(self):
         workflow = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
