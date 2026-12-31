@@ -31,7 +31,7 @@
 - chore(assets): use the GitHub account avatar as the app icon
 - chore(auth): use the Gunwright Mod Manager GitHub OAuth app for device login
 - fix(ci): bind release assets to the annotated tag via the REST API
-- fix(ci): locate existing draft releases by listing releases so re-runs can replace assets and refresh notes
+- fix(ci): locate existing draft releases by listing releases and replace their assets through the REST API
 
 ### Fixed
 - fix(ui): show an unconfigured registry as a neutral state and tell the user to set the index URL
