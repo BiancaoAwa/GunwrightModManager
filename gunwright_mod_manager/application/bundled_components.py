@@ -100,7 +100,13 @@ def record_manager_entry(game_dir: str | Path, *, entry: str | Path | None = Non
         target = manager_path_file(Path(game_dir))
         target.parent.mkdir(parents=True, exist_ok=True)
         text = str(target_path)
-        if not target.is_file() or target.read_text(encoding="utf-8").strip() != text:
+        existing = None
+        if target.is_file():
+            try:
+                existing = target.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeError):
+                existing = None
+        if existing != text:
             target.write_text(text + "\n", encoding="utf-8")
         return target
     except OSError as exc:

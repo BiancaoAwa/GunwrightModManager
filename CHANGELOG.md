@@ -7,6 +7,9 @@
 
 ### Fixed
 - fix(shell): record the manager entry in the game's `GunwrightModManager/manager-path.txt` and let the in-game Mod Hub launch it without hardcoded user-folder lookup paths
+- fix(shell): fall back to environment/recorded manager paths when a configured `ManagerPath` is stale, and cache the launch lookup instead of reading disk every OnGUI frame
+- fix(bundled): recover from an unreadable `manager-path.txt` instead of failing bundled-component provisioning
+- fix(update): refuse self-updates when no published SHA-256 can be read, and clean up stale `build_linux.sh` test triggers
 
 ### Removed
 - build(release): drop the Linux build script, CI build matrix entry and release assets; releases are Windows-only
