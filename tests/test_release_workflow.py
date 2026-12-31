@@ -58,6 +58,9 @@ class ReleaseWorkflowTests(unittest.TestCase):
             with self.subTest(file=relative):
                 self.assertIn("resources/builtin", self._read(relative).replace("\\", "/"))
 
+    def test_linux_build_script_uses_lf(self):
+        self.assertNotIn(b"\r\n", (ROOT / "build_linux.sh").read_bytes())
+
     def test_changelog_contains_current_release_notes(self):
         from modman import APP_VERSION
 
