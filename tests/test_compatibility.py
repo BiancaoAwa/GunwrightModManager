@@ -118,7 +118,7 @@ class VerdictTests(unittest.TestCase):
     def test_no_capability_dependency_is_unknown(self) -> None:
         self.assertEqual(self.environment().verdict([]), UNKNOWN)
         self.assertEqual(
-            self.environment().verdict([{"id": "furryaxw.gunwright-depth", "version": ">=0.1.0"}]),
+            self.environment().verdict([{"id": "gunwright.depth", "version": ">=0.1.0"}]),
             UNKNOWN,
             "模组之间的依赖不参与能力判定",
         )

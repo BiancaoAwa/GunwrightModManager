@@ -2,7 +2,7 @@
 
 **中文** | [English](README.md)
 
-Gunwright 的模组管理器桌面客户端（Windows WebView2，Linux Qt WebView），同时提供 CLI。它是 [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) 的修改版，按 Gunwright（Unity 6000.5.9f1 / IL2CPP / BepInEx 6）改写，原始代码以 AGPL-3.0 授权，版权归原作者。
+Gunwright 的模组管理器桌面客户端（Windows WebView2，Linux Qt WebView），同时提供 CLI。按 Gunwright（Unity 6000.5.9f1 / IL2CPP / BepInEx 6）定制，原始代码以 AGPL-3.0 授权，版权归原作者。
 
 管理器读取一份 Registry（三份 JSON：`packages.json`、`environment.json`、`diagnosis.json`），求解依赖、校验发布者 SHA-256、按安装规则与 PE 元数据判断 DLL 类型，再事务式装到加载器的目录（`{Gunwright}/Mods`、`{Gunwright}/BepInEx/plugins`、`{Gunwright}/BepInEx/patchers`、`{UserData}` 下的存档目录）。
 
@@ -81,10 +81,6 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 - [docs/Flow.zh.md](docs/Flow.zh.md)（[English](docs/Flow.md)）：仓库结构、构建产物与待完成项
 - [docs/log-upload-design.zh.md](docs/log-upload-design.zh.md)
 
-## 原始管理器仓库
-
-上游源码：[furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager)
-
 ## License
 
-GNU Affero General Public License v3.0（AGPL-3.0），详见 [LICENSE](LICENSE)。本仓库是 [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) 的衍生作品，并做了修改以适配 Gunwright。
+GNU Affero General Public License v3.0（AGPL-3.0），详见 [LICENSE](LICENSE)。原始版权归原作者所有。

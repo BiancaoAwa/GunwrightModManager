@@ -10,7 +10,7 @@ class _Response:
     status = 201
     def __enter__(self): return self
     def __exit__(self, *_args): return False
-    def read(self, _size=-1): return b"https://paste.furryaxw.top/@/anonymous/example"
+    def read(self, _size=-1): return b"https://paste.example.invalid/@/anonymous/example"
 
 
 class LogUploadTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class LogUploadTests(unittest.TestCase):
             self.assertEqual(result.status, 201)
             self.assertEqual(request.headers["Content-type"], "text/plain; charset=utf-8")
             self.assertEqual(request.data, b"token=secret")
-            self.assertTrue(result.url.startswith("https://paste.furryaxw.top/"))
+            self.assertTrue(result.url.startswith("https://paste.example.invalid/"))
 
     def test_upload_sends_the_tail_within_the_byte_budget(self):
         with tempfile.TemporaryDirectory() as directory:

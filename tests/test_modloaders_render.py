@@ -46,9 +46,9 @@ def modloader(
             {"type": "melonloader:core", "directory": "{Gunwright}"},
             {"type": "melonloader:mod", "directory": "{Gunwright}/Mods"},
         ],
-        "dependencies": [{"id": "furryaxw.gunwright-mod-api", "version": ">=0.4.0", "when": "*"}],
+        "dependencies": [{"id": "gunwright.mod-api", "version": ">=0.4.0", "when": "*"}],
         "companions": [{"id": "hans21223.gunwright-mod-loader", "version": "*"}],
-        "recommendations": ["furryaxw.cannon-sound-pool-fix"],
+        "recommendations": ["local.gunwright.buildertools"],
         "files": files,
     }
 
@@ -163,12 +163,12 @@ class ModloadersRenderHarnessTests(unittest.TestCase):
         card = result["cards"][0]
         dependencies = find(card, lambda node: node["text"] == "DEPENDENCIES")
         self.assertIsNotNone(dependencies)
-        self.assertIn("furryaxw.gunwright-mod-api", " ".join(texts(card)))
+        self.assertIn("gunwright.mod-api", " ".join(texts(card)))
         self.assertIn(">=0.4.0", " ".join(texts(card)))
         self.assertIsNotNone(find(card, lambda node: node["text"] == "COMPANIONS"))
         self.assertIn("hans21223.gunwright-mod-loader", " ".join(texts(card)))
         self.assertIsNotNone(find(card, lambda node: node["text"] == "RECOMMENDED MODS"))
-        self.assertIn("furryaxw.cannon-sound-pool-fix", " ".join(texts(card)))
+        self.assertIn("local.gunwright.buildertools", " ".join(texts(card)))
 
     def test_an_uninstalled_loader_offers_install_and_an_incompatible_one_is_marked(self) -> None:
         result = self._render(modloaders=[modloader(compatible="incompatible")])

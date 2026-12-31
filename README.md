@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | **English**
 
-Desktop mod manager for Gunwright: a Windows WebView2 client (with a Qt WebView build for Linux) plus a CLI. It is a modified fork of [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager) adapted to Gunwright (Unity 6000.5.9f1 / IL2CPP / BepInEx 6). The original code is licensed under AGPL-3.0 and copyright stays with its author.
+Desktop mod manager for Gunwright: a Windows WebView2 client (with a Qt WebView build for Linux) plus a CLI. Adapted to Gunwright (Unity 6000.5.9f1 / IL2CPP / BepInEx 6). The original code is licensed under AGPL-3.0 and copyright stays with its authors.
 
 The manager reads a registry (three JSON documents: `packages.json`, `environment.json`, `diagnosis.json`), resolves dependencies, verifies publisher SHA-256 checksums, classifies DLLs from install rules and PE metadata, and transactionally installs files into loader-owned directories (`{Gunwright}/Mods`, `{Gunwright}/BepInEx/plugins`, `{Gunwright}/BepInEx/patchers`, and save locations under `{UserData}`).
 
@@ -81,10 +81,6 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 - [docs/Flow.md](docs/Flow.md) ([中文](docs/Flow.zh.md)): repository structure, build outputs, open work
 - [docs/log-upload-design.en.md](docs/log-upload-design.en.md)
 
-## Upstream manager repository
-
-Upstream source: [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager)
-
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE). This repository is a modified derivative of [furryaxw/SprocketModManager](https://github.com/furryaxw/SprocketModManager), adapted to Gunwright.
+GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE). Original copyright notices remain with their authors.
