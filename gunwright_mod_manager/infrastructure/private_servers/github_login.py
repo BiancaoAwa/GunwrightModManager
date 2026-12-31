@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 from .constants import MAX_RESPONSE_BYTES
 
-GITHUB_OAUTH_CLIENT_ID = "Ov23liKLQ4rbbEKXRkCQ"
+GITHUB_OAUTH_CLIENT_ID = "Ov23litolARXdCe3V539"
 
 
 class GitHubLoginExpired(ValueError):

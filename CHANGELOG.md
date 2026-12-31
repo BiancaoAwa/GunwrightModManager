@@ -1,11 +1,6 @@
 # Changelog
 
-## [Unreleased]
-
-### Fixed
-- fix(ui): restore the developer-server authentication section in settings
-
-## [1.0.0] - 2026-12-31
+## [1.0.0] - 2027-01-01
 
 ### Added
 - feat(manager): bundle the Gunwright Mod Hub 0.1.0 plugin and BepInEx 6 runtime in `resources/builtin/` and auto-provision them into the game directory on startup or settings save
@@ -33,9 +28,13 @@
 - docs(readme): rewrite README files for Gunwright and add Flow docs
 - docs(upload): describe the log upload path as disabled by default
 - build(tests): build fixture paths from parts so the package check stays clean
+- chore(assets): use the GitHub account avatar as the app icon
+- chore(auth): use the Gunwright Mod Manager GitHub OAuth app for device login
+- fix(ci): bind release assets to the annotated tag via the REST API
 
 ### Fixed
 - fix(ui): show an unconfigured registry as a neutral state and tell the user to set the index URL
+- fix(ui): restore the developer-server authentication section in settings
 
 ### Removed
 - refactor(ui): remove upstream sponsorship links from the about page and bootstrap
