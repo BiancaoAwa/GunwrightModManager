@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- fix(ui): restore the developer-server authentication section in settings
+
 ## [1.0.0] - 2026-12-31
 
 ### Added
