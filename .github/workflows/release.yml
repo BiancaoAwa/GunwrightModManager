@@ -95,7 +95,7 @@ jobs:
 
       - name: Check bundled runtime files
         run: |
-          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; raise SystemExit('missing bundled files: '+', '.join(missing)) if missing else None"
+          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; assert not missing, 'missing bundled files: ' + ', '.join(missing)"
 
       - name: Syntax-check client UI scripts
         run: |
