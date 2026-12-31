@@ -28,6 +28,7 @@ from ..domain.models import (
 )
 from ..domain.semver import Version
 from ..infrastructure.dll_metadata import read_dll_metadata
+from ..infrastructure.manager_paths import manager_path_file
 from ..utilities.checksums import sha256_file
 from ..utilities.processes import gunwright_is_running
 from .local_import import (
@@ -75,6 +76,36 @@ def bundled_resources_dir() -> Path | None:
         if candidate.is_dir():
             return candidate
     return None
+
+
+def _manager_entry_path() -> Path | None:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve()
+    entry = Path(sys.argv[0]).expanduser()
+    try:
+        if entry.is_file() and entry.suffix.lower() == ".py":
+            return entry.resolve()
+    except OSError:
+        pass
+    fallback = Path(__file__).resolve().parents[2] / "modman.py"
+    return fallback if fallback.is_file() else None
+
+
+def record_manager_entry(game_dir: str | Path, *, entry: str | Path | None = None) -> Path | None:
+    """Write the manager entry path into the game's state dir for the in-game shell mod."""
+    target_path = Path(entry).expanduser().resolve() if entry is not None else _manager_entry_path()
+    if target_path is None:
+        return None
+    try:
+        target = manager_path_file(Path(game_dir))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = str(target_path)
+        if not target.is_file() or target.read_text(encoding="utf-8").strip() != text:
+            target.write_text(text + "\n", encoding="utf-8")
+        return target
+    except OSError as exc:
+        LOGGER.debug("could not record manager path for %s: %s", game_dir, exc)
+        return None
 
 
 def _clean_version(value: str | None, fallback: str) -> str:
@@ -171,6 +202,7 @@ def ensure_bundled_components(
     root = Path(game_dir).expanduser()
     if not root.is_dir() or not (root / "GunwrightDemo.exe").is_file():
         return BundledProvisionResult(skipped="game_not_found")
+    record_manager_entry(root)
 
     bundled_root = Path(resources_dir) if resources_dir else bundled_resources_dir()
     if bundled_root is None or not bundled_root.is_dir():
