@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 
 # 索引目录：客户端从这里分别取 packages.json、environment.json 与 diagnosis.json。
-DEFAULT_INDEX_URL = ""
+HOSTED_REGISTRY_URL = "https://biancaoawa.github.io/GunwrightRegistry"
+DEFAULT_INDEX_URL = HOSTED_REGISTRY_URL
 
 # 管理器自己的发布就放在注册表仓库里：tag `v<版本>`，资产是各平台的单文件（`GunwrightModManager.exe`、
 # `GunwrightModManager-linux-x64`）与各自的 `.sha256`。

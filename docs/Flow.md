@@ -53,7 +53,6 @@ flowchart TB
     spec["*.spec"]
   end
   subgraph TODO["TODO"]
-    t1["Registry index URL is empty by default;<br/>catalog needs a user-supplied URL"]
     t2["Log upload endpoint is empty and its entry is hidden with Diagnosis;<br/>upload still returns log_upload_disabled"]
     t3["Game directory has no Steam auto-detection;<br/>set GUNWRIGHT_GAME_PATH or --game-path"]
   end

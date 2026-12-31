@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from gunwright_mod_manager.infrastructure.config import ConfigStore
+from gunwright_mod_manager.infrastructure.defaults import DEFAULT_INDEX_URL
 from gunwright_mod_manager.infrastructure.github import RepositoryReadme
 from gunwright_mod_manager.infrastructure.log_upload import LogUploadResult
 from gunwright_mod_manager.infrastructure.manager_paths import state_file_path
@@ -429,9 +430,10 @@ class WebGuiTests(unittest.TestCase):
         self.assertEqual(result["language"], "en")
         self.assertEqual(result["settings"]["game_path"], "")
         self.assertEqual(result["settings"]["text_scale"], 100)
+        self.assertEqual(result["settings"]["index_url"], DEFAULT_INDEX_URL)
         self.assertEqual(
             result["settings"]["index_placeholder"],
-            "",
+            DEFAULT_INDEX_URL,
         )
 
     def test_close_waits_for_running_install_then_destroys_window(self):
@@ -648,6 +650,18 @@ class WebGuiTests(unittest.TestCase):
         self.assertFalse(elsewhere["ok"])
         self.assertNotIn("kofi", links)
         self.assertNotIn("afdian", links)
+
+    def test_open_url_rejects_paths_outside_the_registry_site(self):
+        with TemporaryDirectory() as directory:
+            api = ClientApi("0.2.0", app_dir=Path(directory))
+            try:
+                with patch("gunwright_mod_manager.presentation.web_gui.webbrowser.open") as open_browser:
+                    result = api.open_url("https://biancaoawa.github.io/OtherProject")
+            finally:
+                api.install_queue.close()
+
+        self.assertFalse(result["ok"])
+        open_browser.assert_not_called()
 
     def test_package_readme_is_loaded_from_registered_repository(self):
         with TemporaryDirectory() as directory:

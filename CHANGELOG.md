@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- feat(registry): use the hosted GunwrightRegistry index by default
+
 ## [1.0.0] - 2027-01-01
 
 ### Added
