@@ -49,7 +49,8 @@ The manager log is `<manager data directory>\Latest.log`. Every start rotates th
 
 ## Interface
 
-- Navigation keeps Installed, Catalog, Packs, Loaders, Downloads, Settings, and About; Translations, Diagnosis, and the developer-server section in Settings are hidden (the pages remain in the DOM but are not reachable from the sidebar).
+- Navigation keeps Installed, Catalog, Packs, Loaders, Downloads, Settings, and About; Translations and Diagnosis are hidden (the pages remain in the DOM but are not reachable from the sidebar).
+- Settings includes the developer-server section with GitHub Device Flow login, activation-key redemption, and server status/removal controls.
 - The UI uses a Gunwright blueprint theme: deep navy drafting paper, fine cyan grid, double-line frame, and monospaced labels.
 
 ## Tests and build

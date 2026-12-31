@@ -1170,6 +1170,13 @@ class EnvironmentUiTests(unittest.TestCase):
             path.read_text(encoding="utf-8") for path in sorted((CLIENT_UI / "js").glob("*.js"))
         )
 
+    def test_the_developer_server_authentication_section_is_visible_in_settings(self) -> None:
+        self.assertIn('class="form-section developer-server-section">', self.html)
+        self.assertNotIn('class="form-section developer-server-section" hidden', self.html)
+        self.assertIn('id="github-login-button"', self.html)
+        self.assertIn('id="developer-server-url"', self.html)
+        self.assertIn('id="developer-server-list"', self.html)
+
     def test_the_versions_sit_above_the_language_control(self) -> None:
         self.assertIn('id="environment-gunwright"', self.html)
         self.assertIn('id="environment-loaders"', self.html)
