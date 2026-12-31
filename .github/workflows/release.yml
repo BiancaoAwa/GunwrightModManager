@@ -179,20 +179,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
-            is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id 2>/dev/null || true)"
+          if [ -n "$release_id" ]; then
+            is_draft="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq .draft)"
             if [ "$is_draft" != "true" ]; then
               echo "Release $TAG is already published; refusing to replace its assets" >&2
               exit 1
             fi
           else
-            gh release create "$TAG" \
-              --verify-tag \
-              --draft \
-              --title "GunwrightModManager $TAG" \
-              --notes-file release-notes.md
+            gh api "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$TAG" \
+              -f target_commitish="$TARGET_SHA" \
+              -f name="GunwrightModManager $TAG" \
+              -F draft=true \
+              -F body=@release-notes.md
           fi
           gh release upload "$TAG" \
             staging/GunwrightModManager.exe \
