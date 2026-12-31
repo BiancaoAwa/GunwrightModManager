@@ -111,6 +111,7 @@ class ClientApi:
         # 否则后写的那个会拿着旧快照把别人刚写进去的开发者服务器抹掉。
         self._config_lock = threading.RLock()
         self._window: Any = None
+        self._bundled_provision_enabled = False
         self._close_pending = False
         self._destroy_scheduled = False
         self._mutation_lock = threading.Lock()
@@ -276,8 +277,7 @@ class ClientApi:
             }
         issues: list[str] = []
         installed: dict[str, dict[str, Any]] = {}
-        registry = self.service.registry if self.service is not None else None
-        if registry is not None:
+        if self.service is not None:
             try:
                 installed = self.service.installed(game_path)
             except Exception as exc:  # 一条来源读不出来只降级它自己
@@ -344,7 +344,29 @@ class ClientApi:
         """
         registry = self.service.registry if self.service is not None else None
         if registry is None:
-            return {}
+            # 没配索引时也要如实报出本机运行环境：本地 ZIP 导入会登记基础加载器记录，
+            # 管理器之外装上的运行时只存在于磁盘检测里。两处都按实际在场情况列出。
+            found: dict[str, dict[str, Any]] = {}
+            namespaces: set[str] = set()
+            for package_id, info in installed.items():
+                if str(info.get("kind") or "") != "modloader":
+                    continue
+                namespaces.add(str(package_id).split(".", 1)[0])
+                found[package_id] = {
+                    "installed": True,
+                    "version": str(info.get("version") or "") or None,
+                }
+            for capability_id, detected_version in detected.items():
+                if capability_id in found:
+                    continue
+                namespace = str(capability_id).split(".", 1)[0]
+                if namespace in namespaces:
+                    continue
+                found[capability_id] = {
+                    "installed": True,
+                    "version": str(detected_version or "") or None,
+                }
+            return found
         loaders = tuple(package for package in registry.packages if package.is_loader)
         states = runtime_states(loaders, installed, detected)
         return {
@@ -385,6 +407,33 @@ class ClientApi:
 
     def bind_window(self, window: Any) -> None:
         self._window = window
+
+    def enable_bundled_provisioning(self) -> None:
+        """只在真实 GUI 会话启用携带组件自动落盘，避免 API 单测改动假游戏目录。"""
+        self._bundled_provision_enabled = True
+
+    def _provision_bundled(self) -> None:
+        if not self._bundled_provision_enabled:
+            return
+        game_dir = self._game_path_or_none()
+        if game_dir is None:
+            return
+        try:
+            from ..application.bundled_components import ensure_bundled_components
+
+            outcome = ensure_bundled_components(self.service, game_dir)
+        except Exception:  # noqa: BLE001 - 自动补装失败不应拖垮界面启动
+            LOGGER.exception("bundled components provisioning failed game_dir=%s", game_dir)
+            return
+        if outcome.loader_installed or outcome.mod_installed:
+            LOGGER.info(
+                "bundled components installed game_dir=%s loader=%s mod=%s",
+                game_dir, outcome.loader_installed, outcome.mod_installed,
+            )
+            self._environment_monitor.invalidate()
+            self.data_invalidate([KEY_INSTALLED, KEY_ENVIRONMENT, KEY_LOADERS])
+        elif outcome.skipped and outcome.skipped != "up_to_date":
+            LOGGER.info("bundled components skipped reason=%s game_dir=%s", outcome.skipped, game_dir)
 
     # ---- 数据层 ↔ 界面 ------------------------------------------------------
 
@@ -520,7 +569,10 @@ class ClientApi:
 
     # Public WebView methods remain explicit; implementations live in feature controllers.
     def bootstrap(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        return self._settings_controller.bootstrap(*args, **kwargs)
+        result = self._settings_controller.bootstrap(*args, **kwargs)
+        if isinstance(result, dict) and result.get("ok"):
+            self._provision_bundled()
+        return result
 
     def startup_trace(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return self._settings_controller.startup_trace(*args, **kwargs)
@@ -538,7 +590,10 @@ class ClientApi:
         return self._settings_controller.choose_game_path(*args, **kwargs)
 
     def save_settings(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        return self._settings_controller.save_settings(*args, **kwargs)
+        result = self._settings_controller.save_settings(*args, **kwargs)
+        if isinstance(result, dict) and result.get("ok"):
+            self._provision_bundled()
+        return result
 
     def load_catalog(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return self._catalog_controller.load_catalog(*args, **kwargs)
@@ -625,6 +680,15 @@ class ClientApi:
 
     def remove(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return self._installation_controller.remove(*args, **kwargs)
+
+    def choose_zip_file(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return self._installation_controller.choose_zip_file(*args, **kwargs)
+
+    def preview_local_zip(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return self._installation_controller.preview_local_zip(*args, **kwargs)
+
+    def import_local_zip(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return self._installation_controller.import_local_zip(*args, **kwargs)
 
     def kill_gunwright(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return self._installation_controller.kill_gunwright(*args, **kwargs)

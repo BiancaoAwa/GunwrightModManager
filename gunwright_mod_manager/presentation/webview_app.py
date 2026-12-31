@@ -54,6 +54,7 @@ def run_gui(
         LOGGER.error("WebView window creation returned no window")
         raise RuntimeError("failed to create the client window")
     api.bind_window(window)
+    api.enable_bundled_provisioning()
     LOGGER.info("starting WebView2")
     window.events.closing += api.on_closing
     window.events.closed += api.on_closed

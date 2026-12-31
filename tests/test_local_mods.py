@@ -46,7 +46,7 @@ def install_bepinex(game: Path) -> None:
 def make_package(
         package_id: str,
         name: str,
-        authors: tuple[str, ...] = ("furryAxw",),
+        authors: tuple[str, ...] = ("Gunwright",),
         display: dict[str, str] | None = None,
         description: dict[str, str] | None = None,
         repository: str | None = None,
@@ -55,7 +55,7 @@ def make_package(
         id=package_id,
         name=name,
         authors=authors,
-        repository=repository or f"furryaxw/{name}",
+        repository=repository or f"gunwright/{name}",
         license="GPL-3.0-only",
         display_name=display or {"en": name},
         description=description or {"en": f"{name} description"},
@@ -104,20 +104,20 @@ class MatchOrderTests(unittest.TestCase):
         self.assertEqual(match.reason, REASON_DECLARED_ID)
 
     def test_repository_matches_when_id_is_absent(self) -> None:
-        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), gunwright={"repository": "furryaxw/CoolMod"})
-        packages = [make_package("furryaxw.cool-mod", "CoolMod", repository="furryaxw/CoolMod")]
+        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), gunwright={"repository": "gunwright/CoolMod"})
+        packages = [make_package("gunwright.cool-mod", "CoolMod", repository="gunwright/CoolMod")]
         match = match_package_by_metadata(candidate, packages)
         self.assertIsNotNone(match)
         assert match is not None
         self.assertEqual(match.reason, REASON_REPOSITORY)
 
     def test_repository_forms_are_normalized(self) -> None:
-        self.assertEqual(normalize_repository("https://github.com/furryAxw/CoolMod.git"), "furryaxw/coolmod")
-        self.assertEqual(normalize_repository("git@github.com:furryaxw/CoolMod"), "furryaxw/coolmod")
-        self.assertEqual(normalize_repository("furryaxw/CoolMod/"), "furryaxw/coolmod")
+        self.assertEqual(normalize_repository("https://github.com/Gunwright/CoolMod.git"), "gunwright/coolmod")
+        self.assertEqual(normalize_repository("git@github.com:gunwright/CoolMod"), "gunwright/coolmod")
+        self.assertEqual(normalize_repository("gunwright/CoolMod/"), "gunwright/coolmod")
 
-        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), gunwright={"repository": "https://github.com/furryAxw/CoolMod"})
-        packages = [make_package("furryaxw.cool-mod", "CoolMod", repository="furryaxw/CoolMod")]
+        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), gunwright={"repository": "https://github.com/Gunwright/CoolMod"})
+        packages = [make_package("gunwright.cool-mod", "CoolMod", repository="gunwright/CoolMod")]
         match = match_package_by_metadata(candidate, packages)
         self.assertIsNotNone(match)
         assert match is not None
@@ -125,12 +125,12 @@ class MatchOrderTests(unittest.TestCase):
 
     def test_assembly_name_and_file_name_are_not_used(self) -> None:
         # 故意保留一个"名字巧合"的样本：不声明身份就不认领（回退交给 SHA-256）。
-        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), assembly_name="CoolMod", melon_author="furryAxw")
-        packages = [make_package("furryaxw.cool-mod", "CoolMod", authors=("furryAxw",))]
+        candidate = metadata(path=windows_fixture_path("Game", "Mods", "CoolMod.dll"), assembly_name="CoolMod", melon_author="Gunwright")
+        packages = [make_package("gunwright.cool-mod", "CoolMod", authors=("Gunwright",))]
         self.assertIsNone(match_package_by_metadata(candidate, packages))
 
         library = read_dll_metadata(FIXTURE_LIBRARY)
-        self.assertIsNone(match_package_by_metadata(library, [make_package("furryaxw.fixture-library", "FixtureLibrary")]))
+        self.assertIsNone(match_package_by_metadata(library, [make_package("gunwright.fixture-library", "FixtureLibrary")]))
 
     def test_unmatched_returns_none(self) -> None:
         real = read_dll_metadata(FIXTURE_MOD)
@@ -158,7 +158,7 @@ class LocalScanTests(unittest.TestCase):
             packages = [
                 make_package("fixture.gunwright-mod", "FixtureMod", authors=("Fixture Author",), display={"en": "Fixture Mod"}),
                 make_package("fixture.gunwright-plugin", "FixturePlugin", authors=("Fixture Author",)),
-                make_package("furryaxw.fixture-library", "FixtureLibrary"),
+                make_package("gunwright.fixture-library", "FixtureLibrary"),
             ]
             managed = {"mods/fixturemod.dll": "fixture.gunwright-mod"}
 

@@ -7,6 +7,7 @@ from typing import Any, Callable, Iterable, cast
 from .base import ApiController
 from ..api_support import GamePathRequiredError
 from ...application.data_hub import KEY_ENVIRONMENT, KEY_INSTALLED, KEY_LOADERS, KEY_QUEUE
+from ...application import local_import
 from ...application.install_queue import ACTIVE_STATES, InstallQueueEntry
 from ...application.planning import ACTION_INSTALL, ChangePlanner, ChangeRequest
 from ...application.preparer import PlanPreparer, satisfied_versions
@@ -174,7 +175,14 @@ class InstallationController(ApiController):
     ) -> list[dict[str, Any]]:
         registry = service.registry
         if registry is None:
-            return []
+            wanted = set(package_ids) if package_ids is not None else None
+            records = service.installed(game_path) if game_path is not None else {}
+            return [
+                self._local_modloader_item(package_id, record)
+                for package_id, record in records.items()
+                if str(record.get("kind") or "") == "modloader"
+                and (wanted is None or package_id in wanted)
+            ]
         wanted = set(package_ids) if package_ids is not None else None
         status = service.modloader_status(game_path)
         installed = service.installed(game_path) if game_path is not None else {}
@@ -190,6 +198,40 @@ class InstallationController(ApiController):
             for package in registry.modloaders()
             if wanted is None or package.id in wanted
         ]
+
+    def _local_modloader_item(self, package_id: str, record: dict[str, Any]) -> dict[str, Any]:
+        """没配索引时，已安装到本机的基础加载器也要以实际记录出现在加载器页。"""
+        name = str(record.get("name") or package_id)
+        version = str(record.get("version") or "")
+        files = [item for item in (record.get("files") or ()) if isinstance(item, str)]
+        supply: list[dict[str, str]] = []
+        if package_id == local_import.BEPINEX_LOADER_ID:
+            supply = [
+                {"type": "bepinex:core", "directory": "{Gunwright}/BepInEx/core"},
+                {"type": "bepinex:plugin", "directory": "{Gunwright}/BepInEx/plugins"},
+                {"type": "bepinex:patchers", "directory": "{Gunwright}/BepInEx/patchers"},
+            ]
+        return {
+            "id": package_id,
+            "name": name,
+            "display_name": {"en": name, "zh": name},
+            "description": {},
+            "repository": "",
+            "page_url": "",
+            "category": "loader",
+            "tags": [],
+            "installed": True,
+            "installed_version": version,
+            "latest_version": version,
+            "update_available": False,
+            "compatible": "unknown",
+            "supply": supply,
+            "dependencies": [],
+            "companions": [],
+            "recommendations": [],
+            "files": len(files),
+            "local": True,
+        }
 
     def _resolve_modloader(self, service: ModManagerService, identifier: str) -> RegistryPackage:
         if service.registry is None:
@@ -621,6 +663,67 @@ class InstallationController(ApiController):
                 else "remove_failed"
             )
             return self._failure(exc, code=code)
+
+    @staticmethod
+    def _local_import_code(exc: Exception) -> str:
+        if isinstance(exc, GamePathRequiredError):
+            return "game_path_required"
+        if isinstance(exc, local_import.InvalidArchiveError):
+            return "local_import_invalid_zip"
+        if isinstance(exc, local_import.NoPluginFilesError):
+            return "local_import_no_plugins"
+        return "local_import_failed"
+
+    def choose_zip_file(self) -> dict[str, Any]:
+        """Pick a local mod ZIP archive for import."""
+        if self._window is None:
+            return self._failure(RuntimeError("window is not ready"), code="file_dialog_failed")
+        try:
+            import webview
+
+            downloads = Path.home() / "Downloads"
+            result = self._window.create_file_dialog(
+                webview.FileDialog.OPEN,
+                directory=str(downloads) if downloads.is_dir() else "",
+                allow_multiple=False,
+                file_types=("ZIP (*.zip)",),
+            )
+            path = str(result[0]) if result else ""
+            return self._success(path=path)
+        except (OSError, RuntimeError, ValueError) as exc:
+            return self._failure(exc, code="file_dialog_failed")
+
+    def preview_local_zip(self, zip_path: str = "") -> dict[str, Any]:
+        """Read a local ZIP and report what would be installed."""
+        try:
+            game_path = self._valid_game_path()
+            service = self._current_service()
+            preview = service.preview_local_zip(str(zip_path or ""), game_path)
+            return self._success(import_preview=preview.to_payload())
+        except (ModManagerError, local_import.LocalImportError, OSError, RuntimeError, ValueError) as exc:
+            return self._failure(exc, code=self._local_import_code(exc))
+
+    def import_local_zip(self, zip_path: str = "") -> dict[str, Any]:
+        """Install plugin files from a local ZIP into the game directory."""
+        try:
+            with self._state_lock:
+                if not self._loader_idle.is_set():
+                    raise RuntimeError("wait for the modloader installation to finish")
+                if any(entry.state in ACTIVE_STATES for entry in self.install_queue.snapshot()):
+                    raise RuntimeError("wait for the install queue to finish before importing packages")
+                if not self._mutation_lock.acquire(blocking=False):
+                    raise RuntimeError("another game-directory operation is already running")
+            try:
+                game_path = self._valid_game_path()
+                service = self._current_service()
+                result = service.import_local_zip(str(zip_path or ""), game_path)
+                self._environment_monitor.invalidate()
+                self.data_changed(KEY_INSTALLED, KEY_ENVIRONMENT, KEY_LOADERS, KEY_QUEUE)
+            finally:
+                self._mutation_lock.release()
+            return self._success(**result)
+        except (ModManagerError, local_import.LocalImportError, OSError, RuntimeError, ValueError) as exc:
+            return self._failure(exc, code=self._local_import_code(exc))
 
     def kill_gunwright(self) -> dict[str, Any]:
         """结束当前游戏路径里的 Gunwright：改模组文件前不用自己去关游戏。"""

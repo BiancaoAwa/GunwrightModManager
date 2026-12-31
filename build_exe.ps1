@@ -15,6 +15,13 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed with exit code $LASTEXITCODE" }
     }
 
+    foreach ($BundledFile in @('resources\builtin\GunwrightModHub.dll', 'resources\builtin\BepInExLoader.zip')) {
+        $BundledPath = Join-Path $ProjectRoot $BundledFile
+        if (-not (Test-Path -LiteralPath $BundledPath -PathType Leaf) -or (Get-Item -LiteralPath $BundledPath).Length -eq 0) {
+            throw "Missing bundled runtime file: $BundledFile"
+        }
+    }
+
     # 版本元数据取自 modman.APP_VERSION，与 tag 校验用同一个来源。
     $AppVersion = (& $Python -c "from modman import APP_VERSION; print(APP_VERSION)").Trim()
     if (-not $AppVersion) { throw "Could not read APP_VERSION from modman.py" }
@@ -63,6 +70,7 @@ VSVersionInfo(
         --icon "resources\app-icon.ico" `
         --add-data "gunwright_mod_manager\presentation\client_ui;gunwright_mod_manager\presentation\client_ui" `
         --add-data "resources\app-icon.ico;resources" `
+        --add-data "resources\builtin;resources\builtin" `
         --collect-submodules dnfile `
         modman.py
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }

@@ -23,7 +23,7 @@ CLIENT_UI = Path(__file__).resolve().parent.parent / "gunwright_mod_manager" / "
 NODE = shutil.which("node")
 
 # 包行的选择键是包 id；磁盘上没有归属的文件行仍按路径。
-PACKAGE_KEY = "furryaxw.gunwright-laser-rangefinder"
+PACKAGE_KEY = "local.gunwright.lancoop"
 
 
 def install_target(pkg: dict) -> str:
@@ -76,9 +76,9 @@ def payload(
     """
     integrity = "corrupted" if corrupted else "release"
     installed_record = {
-        "id": "furryaxw.gunwright-laser-rangefinder", "name": "GunwrightLaserRangefinder", "version": "0.1.3",
+        "id": "local.gunwright.lancoop", "name": "GunwrightLanCoop", "version": "0.1.3",
         "requested": True, "corrupted": corrupted, "integrity": integrity,
-        "files": ["Mods/GunwrightLaserRangefinder.dll"],
+        "files": ["Mods/GunwrightLanCoop.dll"],
     }
     if newer is not None:
         installed_record["newer"] = newer
@@ -89,39 +89,39 @@ def payload(
         "installed": [installed_record],
         "local_mods": [
             {
-                "path": "Mods/GunwrightLaserRangefinder.dll",
-                "name": "GunwrightLaserRangefinder.dll",
-                "display_name": "Gunwright Laser Rangefinder",
+                "path": "Mods/GunwrightLanCoop.dll",
+                "name": "GunwrightLanCoop.dll",
+                "display_name": "Gunwright LAN Co-op",
                 "version": "0.1.3",
-                "authors": ["furryAxw"],
+                "authors": ["Gunwright"],
                 "kind": "Mods",
                 "disabled": False,
-                "registry_id": "furryaxw.gunwright-laser-rangefinder",
+                "registry_id": "local.gunwright.lancoop",
                 "registry_match": "declared-id",
-                "registry_display_name": {"en": "Gunwright Laser Rangefinder", "zh": "Gunwright 激光测距仪"},
-                "registry_description": {"en": "Laser rangefinder.", "zh": "激光测距仪。"},
+                "registry_display_name": {"en": "Gunwright LAN Co-op", "zh": "Gunwright LAN 联机合作"},
+                "registry_description": {"en": "Co-op play over LAN.", "zh": "通过局域网联机合作。"},
                 "required_dependencies": ["GunwrightModAPI"],
                 "missing_dependencies": first_mod_dependencies,
                 "incompatible_assemblies": [],
-                "installed_package_id": "furryaxw.gunwright-laser-rangefinder",
-                "assembly_name": "GunwrightLaserRangefinder",
+                "installed_package_id": "local.gunwright.lancoop",
+                "assembly_name": "GunwrightLanCoop",
                 "sha256": "",
                 "error": "",
             },
             {
-                "path": "Mods/CannonSoundPoolFix.dll.disable",
-                "name": "CannonSoundPoolFix.dll.disable",
-                "display_name": "Cannon Sound Pool Fix",
+                "path": "Mods/GunwrightBuilderTools.dll.disable",
+                "name": "GunwrightBuilderTools.dll.disable",
+                "display_name": "Gunwright Builder Tools",
                 "version": "1.2.0",
-                "authors": ["furryAxw"],
+                "authors": ["Gunwright"],
                 "kind": "Mods",
                 "disabled": True,
-                "registry_id": "furryaxw.cannon-sound-pool-fix",
+                "registry_id": "local.gunwright.buildertools",
                 "registry_match": "declared-id",
                 "required_dependencies": [],
                 "incompatible_assemblies": [],
                 "installed_package_id": "",
-                "assembly_name": "CannonSoundPoolFix",
+                "assembly_name": "GunwrightBuilderTools",
                 "sha256": "",
                 "error": "",
             },
@@ -237,9 +237,9 @@ class InstalledRenderHarnessTests(unittest.TestCase):
             return texts
 
         installed_text = " | ".join(flatten(rows[0]))
-        self.assertIn("Gunwright 激光测距仪", installed_text,
+        self.assertIn("Gunwright LAN 联机合作", installed_text,
                       "a recognized mod uses the cached registry's localized name (i18n)")
-        self.assertNotIn("Gunwright Laser Rangefinder", installed_text,
+        self.assertNotIn("Gunwright LAN Co-op", installed_text,
                          "the DLL's English-only name is not used when a localized one exists")
         self.assertIn("0.1.3", installed_text)
         self.assertIn("User-installed", installed_text)
@@ -248,7 +248,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         self.assertIn("Mods", installed_text)
 
         disabled_text = " | ".join(flatten(rows[1]))
-        self.assertIn("Cannon Sound Pool Fix", disabled_text)
+        self.assertIn("Gunwright Builder Tools", disabled_text)
         self.assertIn("1.2.0", disabled_text)
         self.assertIn("Enable", disabled_text, "按钮显示反向动作（启用），状态仍然看得出来")
         self.assertIn("Mods", disabled_text)
@@ -276,7 +276,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
             self.assertFalse(checkbox["checked"])
 
     def test_selected_row_is_marked_and_selects_its_key(self) -> None:
-        result = self._render(selection=["Mods/CannonSoundPoolFix.dll.disable"])
+        result = self._render(selection=["Mods/GunwrightBuilderTools.dll.disable"])
         selected = result["rows"][1]
         self.assertIn("selected", selected["className"])
         self.assertTrue(selected["children"][0]["checked"])
@@ -285,7 +285,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         """已损坏：芯片排在形态之前，重装按钮排在卸载之前。"""
         result = self._render(
             corrupted=True,
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.1.3"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.1.3"}}],
         )
         actions = result["rows"][0]["children"][2]
         labels = [child["text"] for child in actions["children"]]
@@ -299,20 +299,20 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         """损坏的行点重装：计划页带重装与强制两个标记，执行也照这两个标记走。"""
         result = self._render(
             corrupted=True,
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.1.3"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.1.3"}}],
         )
 
         self.assertEqual(self._plan_calls(result), [
-            ["plan_changes", ["furryaxw.gunwright-laser-rangefinder"], {}, True, True],
+            ["plan_changes", ["local.gunwright.lancoop"], {}, True, True],
         ])
         self.assertEqual(self._apply_calls(result), [
-            ["apply_changes", ["furryaxw.gunwright-laser-rangefinder"], {}, True, True],
+            ["apply_changes", ["local.gunwright.lancoop"], {}, True, True],
         ])
 
     def test_reinstalling_a_healthy_row_asks_before_overwriting(self) -> None:
         """没被改动过的行照常重装，但不带强制：冲突仍由计划页摆出来。"""
         result = self._render(
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.1.3"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.1.3"}}],
         )
 
         self.assertEqual(
@@ -323,13 +323,13 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_a_row_matched_only_by_its_registry_id_can_be_reinstalled(self) -> None:
         """没有安装归属、但扫描时对上了注册表的行也有来源，可以重装。"""
         result = self._render(
-            packages=[{"id": "furryaxw.cannon-sound-pool-fix", "release": {"version": "1.2.0"}}],
+            packages=[{"id": "local.gunwright.buildertools", "release": {"version": "1.2.0"}}],
         )
         actions = result["rows"][1]["children"][2]
         labels = [child["text"] for child in actions["children"]]
         self.assertIn("Reinstall", labels)
         self.assertEqual(
-            self._plan_calls(result)[0][1], ["furryaxw.cannon-sound-pool-fix"],
+            self._plan_calls(result)[0][1], ["local.gunwright.buildertools"],
         )
     def test_a_row_without_any_source_has_no_reinstall_button(self) -> None:
         """纯本地 DLL（记录与注册表都没有它）没有来源，行上不摆重装按钮。"""
@@ -359,7 +359,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
 
     def test_newer_release_shows_a_chip_while_an_equal_one_does_not(self) -> None:
         """新版本提示只对「发布版本比安装记录新」的行出芯片。"""
-        package = {"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.2.0"}}
+        package = {"id": "local.gunwright.lancoop", "release": {"version": "0.2.0"}}
         newer = [child["text"] for child in self._render(
             packages=[package],
             update={"version": "0.2.0", "verdict": "compatible"},
@@ -390,8 +390,8 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         self.assertEqual(
             toggles,
             [
-                ["toggle_mod", "Mods/GunwrightLaserRangefinder.dll", False],
-                ["toggle_mod", "Mods/CannonSoundPoolFix.dll.disable", True],
+                ["toggle_mod", "Mods/GunwrightLanCoop.dll", False],
+                ["toggle_mod", "Mods/GunwrightBuilderTools.dll.disable", True],
                 ["toggle_mod", "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll", False],
             ],
             "each button must pass its own path and the inverted target state",
@@ -401,7 +401,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_a_loader_scoped_mod_directory_stays_toggleable(self) -> None:
         """加载器把模组安家到 `MLLoader/Mods`：能不能切换看目录声明的类型，不是路径前缀。"""
         rows = [dict(row) for row in payload()["local_mods"]]
-        rows[0]["path"] = "MLLoader/Mods/GunwrightLaserRangefinder.dll"
+        rows[0]["path"] = "MLLoader/Mods/GunwrightLanCoop.dll"
         result = self._render(local_mods=rows)
         self.assertIn("Disable", result["clickedButtons"])
 
@@ -409,14 +409,14 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         """被别的行依赖也照样有开关；动它时先关还开着的依赖者，再关它自己。"""
         rows = [dict(row) for row in payload()["local_mods"]]
         rows[0]["required_dependencies"] = []
-        rows[1]["required_dependencies"] = ["GunwrightLaserRangefinder"]
+        rows[1]["required_dependencies"] = ["GunwrightLanCoop"]
         rows[1]["disabled"] = False
         result = self._render(local_mods=rows)
         toggles = [entry["args"] for entry in result["apiCalls"] if entry["kind"] == "call" and entry["args"][0] == "toggle_mod"]
         paths = [entry[1] for entry in toggles]
-        self.assertIn("Mods/GunwrightLaserRangefinder.dll", paths,
+        self.assertIn("Mods/GunwrightLanCoop.dll", paths,
                       "被依赖的那一行自己有开关")
-        self.assertIn("Mods/CannonSoundPoolFix.dll.disable", paths,
+        self.assertIn("Mods/GunwrightBuilderTools.dll.disable", paths,
                       "还开着的依赖者跟着一起关")
         self.assertEqual([entry for entry in result["apiCalls"] if entry["kind"] == "error"], [])
 
@@ -447,7 +447,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_toggle_selects_every_visible_row_then_clears_the_selection(self) -> None:
         every_row = [
             PACKAGE_KEY,
-            "Mods/CannonSoundPoolFix.dll.disable",
+            "Mods/GunwrightBuilderTools.dll.disable",
             "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll",
         ]
         all_selected = self._render(selection=every_row)["toolbar"]
@@ -471,7 +471,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
 
         every_row = [
             PACKAGE_KEY,
-            "Mods/CannonSoundPoolFix.dll.disable",
+            "Mods/GunwrightBuilderTools.dll.disable",
             "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll",
         ]
         none = self._render(selection=every_row, action="invert-selection")["toolbar"]
@@ -479,7 +479,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         self.assertTrue(none["barHidden"])
 
     def test_filter_chips_count_the_whole_list_and_mark_the_active_one(self) -> None:
-        package = {"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.2.0"}}
+        package = {"id": "local.gunwright.lancoop", "release": {"version": "0.2.0"}}
         filters = self._render(
             packages=[package],
             update={"version": "0.2.0", "verdict": "compatible"},
@@ -539,12 +539,12 @@ class InstalledRenderHarnessTests(unittest.TestCase):
 
     def test_a_patch_the_scan_already_covers_does_not_get_a_second_row(self) -> None:
         """扫描行已经代表这个包时不补行：同一件事不出现两遍。"""
-        package_id = "furryaxw.gunwright-laser-rangefinder"
+        package_id = "local.gunwright.lancoop"
         result = self._render(
             installed=[{
-                "id": package_id, "name": "GunwrightLaserRangefinder", "version": "0.1.3",
+                "id": package_id, "name": "GunwrightLanCoop", "version": "0.1.3",
                 "requested": True, "kind": "patch", "corrupted": False,
-                "integrity": "release", "files": ["Mods/GunwrightLaserRangefinder.dll"],
+                "integrity": "release", "files": ["Mods/GunwrightLanCoop.dll"],
             }],
             packages=[{"id": package_id, "release": {"version": "0.1.3"}}],
         )
@@ -553,20 +553,20 @@ class InstalledRenderHarnessTests(unittest.TestCase):
 
     def test_a_package_with_several_files_is_one_row_with_its_file_list(self) -> None:
         """一个包一行：名下被扫描到的文件挂在这一行上，记录里的规范路径收进行尾的清单里。"""
-        package_id = "furryaxw.gunwright-laser-rangefinder"
+        package_id = "local.gunwright.lancoop"
         files = [
             PACKAGE_KEY,
-            "Mods/GunwrightLaserRangefinder.Extras.dll",
+            "Mods/GunwrightLanCoop.Extras.dll",
         ]
         record = {
-            "id": package_id, "name": "GunwrightLaserRangefinder", "version": "0.1.3",
+            "id": package_id, "name": "GunwrightLanCoop", "version": "0.1.3",
             "requested": True, "corrupted": False, "integrity": "release", "files": files,
         }
         owned = [dict(payload()["local_mods"][0]), dict(payload()["local_mods"][0])]
         owned[0]["path"] = files[0]
         owned[1]["path"] = files[1]
-        owned[1]["display_name"] = "Gunwright Laser Rangefinder Extras"
-        owned[1]["assembly_name"] = "GunwrightLaserRangefinderExtras"
+        owned[1]["display_name"] = "Gunwright LAN Co-op Extras"
+        owned[1]["assembly_name"] = "GunwrightLanCoopExtras"
         owned[1]["required_dependencies"] = ["GunwrightCoreLib"]
         owned[1]["missing_dependencies"] = ["GunwrightDepth"]
         loose = [dict(payload()["local_mods"][2])]
@@ -668,14 +668,14 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_filter_hides_rows_that_do_not_match(self) -> None:
         disabled = self._render(filter_key="disabled")
         self.assertEqual(len(disabled["rows"]), 1, "只留被禁用的那一行")
-        self.assertIn("Cannon Sound Pool Fix", " | ".join(
+        self.assertIn("Gunwright Builder Tools", " | ".join(
             child["text"] for child in disabled["rows"][0]["children"][1]["children"]
         ))
         self.assertTrue(disabled["toolbar"]["filters"]["disabled"]["active"])
         self.assertEqual(disabled["count"], "3 detected mods", "标题仍是全集数量，口径计数在药丸上")
 
         outdated = self._render(
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.2.0"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.2.0"}}],
             filter_key="outdated",
             update={"version": "0.2.0", "verdict": "compatible"},
         )
@@ -696,10 +696,10 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_double_clicking_a_catalog_row_opens_it_in_the_catalog(self) -> None:
         """双击那一行的去处是模组目录页：切过去并选中这个包。"""
         result = self._render(
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.1.3"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.1.3"}}],
             dblclick_rows=[0],
         )
-        self.assertEqual(focus_calls(result), ["furryaxw.gunwright-laser-rangefinder"])
+        self.assertEqual(focus_calls(result), ["local.gunwright.lancoop"])
         self.assertEqual(open_location_calls(result), [], "目录里有这个包就不该去开资源管理器")
 
     def test_double_clicking_a_local_only_row_falls_back_to_the_file_location(self) -> None:
@@ -714,7 +714,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_a_single_click_on_a_row_expands_its_files_without_navigating(self) -> None:
         """单击只展开文件清单：跳页会丢当前视野，只有双击才走。"""
         result = self._render(
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.1.3"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.1.3"}}],
             click_rows=[0, 1],
         )
         self.assertEqual(focus_calls(result), [])
@@ -743,7 +743,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_double_clicking_a_control_inside_a_row_leaves_the_row_alone(self) -> None:
         """行内控件有自己的动作：既不选中这一行，也不跳转。"""
         result = self._render(
-            packages=[{"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.1.3"}}],
+            packages=[{"id": "local.gunwright.lancoop", "release": {"version": "0.1.3"}}],
             dblclick_row_buttons=[0],
         )
         self.assertNotIn("selected", result["rows"][0]["className"])
@@ -754,7 +754,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_incompatible_filter_counts_both_kinds_of_incompatibility(self) -> None:
         """「不兼容」= 装着的这版跑不了，或者更新里那版跑不了（行上两枚标记的两种来源）。"""
         installed_blocked = {
-            "id": "furryaxw.gunwright-laser-rangefinder",
+            "id": "local.gunwright.lancoop",
             "release": {"version": "0.1.3", "verdict": "incompatible"},
             "releases": [{"version": "0.1.3", "verdict": "incompatible"}],
         }
@@ -762,7 +762,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         self.assertEqual(blocked["toolbar"]["filters"]["incompatible"]["text"], "Incompatible (1)")
 
         update_blocked = {
-            "id": "furryaxw.gunwright-laser-rangefinder",
+            "id": "local.gunwright.lancoop",
             "release": {"version": "0.2.0", "verdict": "incompatible"},
             "releases": [{"version": "0.2.0", "verdict": "incompatible"}],
         }
@@ -785,7 +785,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         )
 
     def test_batch_buttons_follow_what_the_selection_can_actually_do(self) -> None:
-        package = {"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.2.0"}}
+        package = {"id": "local.gunwright.lancoop", "release": {"version": "0.2.0"}}
         # 一个可更新、可禁用、可卸载的模组：三个按钮都该亮。
         one = self._render(
             packages=[package],
@@ -807,14 +807,14 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         )
 
         # 被禁用的模组反过来只能启用。
-        disabled = self._render(selection=["Mods/CannonSoundPoolFix.dll.disable"])
+        disabled = self._render(selection=["Mods/GunwrightBuilderTools.dll.disable"])
         self.assertEqual(disabled["toolbar"]["buttons"]["enable-selected"], False)
         self.assertEqual(disabled["toolbar"]["buttons"]["disable-selected"], True)
 
     def test_an_incompatible_update_is_an_exclamation_with_the_reason_in_its_tooltip(self) -> None:
         """行里只留一枚感叹号；「哪一轴拦下来的」整句走 tooltip，不占列表宽度。"""
         package = {
-            "id": "furryaxw.gunwright-laser-rangefinder",
+            "id": "local.gunwright.lancoop",
             "release": {"version": "0.2.0", "verdict": "incompatible"},
         }
         result = self._render(
@@ -852,14 +852,14 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         """
         catalog = [
             {
-                "id": "furryaxw.gunwright-laser-rangefinder",
-                "name": "GunwrightLaserRangefinder",
-                "display_name": {"en": "Gunwright Laser Rangefinder", "zh": "Gunwright 激光测距仪"},
+                "id": "local.gunwright.lancoop",
+                "name": "GunwrightLanCoop",
+                "display_name": {"en": "Gunwright LAN Co-op", "zh": "Gunwright LAN 联机合作"},
             },
             {
-                "id": "furryaxw.cannon-sound-pool-fix",
-                "name": "CannonSoundPoolFix",
-                "display_name": {"en": "Cannon Sound Pool Fix", "zh": "炮声池修复"},
+                "id": "local.gunwright.buildertools",
+                "name": "GunwrightBuilderTools",
+                "display_name": {"en": "Gunwright Builder Tools", "zh": "Gunwright 高级建造工具"},
             },
             {
                 "id": "lavagang.melonloader",
@@ -870,38 +870,38 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         # 两行的 `display_name` 都是 DLL 自报的英文名：注册表在场时它不该盖过本地化名。
         scan = [
             {
-                "path": "Mods/GunwrightLaserRangefinder.dll",
-                "name": "GunwrightLaserRangefinder.dll",
-                "display_name": "GunwrightLaserRangefinder",
+                "path": "Mods/GunwrightLanCoop.dll",
+                "name": "GunwrightLanCoop.dll",
+                "display_name": "GunwrightLanCoop",
                 "version": "0.1.3",
-                "authors": ["furryAxw"],
+                "authors": ["Gunwright"],
                 "kind": "Mods",
                 "disabled": False,
-                "declared_id": "furryaxw.gunwright-laser-rangefinder",
+                "declared_id": "local.gunwright.lancoop",
                 "registry_id": "",
                 "registry_match": "",
                 "required_dependencies": [],
                 "incompatible_assemblies": [],
-                "installed_package_id": "furryaxw.gunwright-laser-rangefinder",
-                "assembly_name": "GunwrightLaserRangefinder",
+                "installed_package_id": "local.gunwright.lancoop",
+                "assembly_name": "GunwrightLanCoop",
                 "sha256": "",
                 "error": "",
             },
             {
-                "path": "Mods/CannonSoundPoolFix.dll",
-                "name": "CannonSoundPoolFix.dll",
-                "display_name": "CannonSoundPoolFix",
+                "path": "Mods/GunwrightBuilderTools.dll",
+                "name": "GunwrightBuilderTools.dll",
+                "display_name": "GunwrightBuilderTools",
                 "version": "1.2.0",
-                "authors": ["furryAxw"],
+                "authors": ["Gunwright"],
                 "kind": "Mods",
                 "disabled": False,
-                "declared_id": "furryaxw.cannon-sound-pool-fix",
+                "declared_id": "local.gunwright.buildertools",
                 "registry_id": "",
                 "registry_match": "",
                 "required_dependencies": [],
                 "incompatible_assemblies": [],
                 "installed_package_id": "",
-                "assembly_name": "CannonSoundPoolFix",
+                "assembly_name": "GunwrightBuilderTools",
                 "sha256": "",
                 "error": "",
             },
@@ -916,8 +916,8 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         }
         # 界面默认语言（harness 不传 language 时）与另一种语言各断言一遍。
         cases = [
-            (None, ("Gunwright 激光测距仪", "炮声池修复"), "Melon 加载器 0.7.2"),
-            ("en", ("Gunwright Laser Rangefinder", "Cannon Sound Pool Fix"), "MelonLoader 0.7.2"),
+            (None, ("Gunwright LAN 联机合作", "Gunwright 高级建造工具"), "Melon 加载器 0.7.2"),
+            ("en", ("Gunwright LAN Co-op", "Gunwright Builder Tools"), "MelonLoader 0.7.2"),
         ]
         for language, row_names, sidebar_line in cases:
             with self.subTest(language=language or "default"):
@@ -936,24 +936,24 @@ class InstalledRenderHarnessTests(unittest.TestCase):
                                  "左下角环境区的加载器名来自注册表，不是包 id")
 
     def test_batch_update_sends_only_the_selected_outdated_packages(self) -> None:
-        package = {"id": "furryaxw.gunwright-laser-rangefinder", "release": {"version": "0.2.0"}}
+        package = {"id": "local.gunwright.lancoop", "release": {"version": "0.2.0"}}
         result = self._render(
             packages=[package],
-            selection=[PACKAGE_KEY, "Mods/CannonSoundPoolFix.dll.disable"],
+            selection=[PACKAGE_KEY, "Mods/GunwrightBuilderTools.dll.disable"],
             action="update-selected",
             update={"version": "0.2.0", "verdict": "compatible"},
         )
         planned = [entry["args"] for entry in result["apiCalls"] if entry["args"][0] == "plan_changes"]
         self.assertEqual(
             planned,
-            [["plan_changes", ["furryaxw.gunwright-laser-rangefinder"], {}, False, False]],
+            [["plan_changes", ["local.gunwright.lancoop"], {}, False, False]],
             "只有选中且确实有新版的行进计划，版本由求解器定",
         )
 
     def test_a_blocked_update_does_not_count_as_an_update(self) -> None:
         """被兼容性拦下来的新版本不算「有更新」：按钮不点亮，「有更新」筛选也不数它。"""
         package = {
-            "id": "furryaxw.gunwright-laser-rangefinder",
+            "id": "local.gunwright.lancoop",
             "release": {"version": "0.2.0", "verdict": "incompatible"},
         }
         result = self._render(
@@ -975,7 +975,7 @@ class InstalledRenderHarnessTests(unittest.TestCase):
     def test_a_runnable_update_under_an_incompatible_newest_still_offers_it(self) -> None:
         """最新那版跑不了、中间有能跑的：按钮点亮、装的是能跑的那版，另外留枚感叹号说明为什么不是最新。"""
         package = {
-            "id": "furryaxw.gunwright-laser-rangefinder",
+            "id": "local.gunwright.lancoop",
             "release": {"version": "0.3.0", "verdict": "incompatible"},
             "releases": [
                 {"version": "0.3.0", "verdict": "incompatible"},
@@ -997,18 +997,18 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         planned = [entry["args"] for entry in result["apiCalls"] if entry["args"][0] == "plan_changes"]
         self.assertEqual(
             planned,
-            [["plan_changes", ["furryaxw.gunwright-laser-rangefinder"], {}, False, False]],
+            [["plan_changes", ["local.gunwright.lancoop"], {}, False, False]],
         )
 
     def test_batch_toggle_calls_the_api_per_selected_path(self) -> None:
         result = self._render(
-            selection=[PACKAGE_KEY, "Mods/CannonSoundPoolFix.dll.disable"],
+            selection=[PACKAGE_KEY, "Mods/GunwrightBuilderTools.dll.disable"],
             action="disable-selected",
         )
         toggles = [entry["args"] for entry in result["apiCalls"] if entry["args"][0] == "toggle_mod"]
         self.assertEqual(
             toggles,
-            [["toggle_mod", "Mods/GunwrightLaserRangefinder.dll", False]],
+            [["toggle_mod", "Mods/GunwrightLanCoop.dll", False]],
             "已经是禁用状态的行不重复调用",
         )
 
@@ -1020,8 +1020,8 @@ class InstalledRenderHarnessTests(unittest.TestCase):
         planned = [entry["args"] for entry in result["apiCalls"] if entry["args"][0] == "plan_changes"]
         self.assertEqual(
             planned,
-            [["plan_changes", ["furryaxw.gunwright-laser-rangefinder"],
-              {"furryaxw.gunwright-laser-rangefinder": "remove"}, False, False]],
+            [["plan_changes", ["local.gunwright.lancoop"],
+              {"local.gunwright.lancoop": "remove"}, False, False]],
             "卸载也走计划页，并且把每一行标成卸载",
         )
         self.assertEqual([entry for entry in result["apiCalls"] if entry["kind"] == "error"], [])

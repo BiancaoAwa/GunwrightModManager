@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from .adoption import AdoptionRecord, ExistingModsAdopter
+from . import local_import
 from .identifiers import detected_capabilities, runtime_states
 from .integrity import annotate, published_hashes
 from .integrity import BROKEN_STATUSES
@@ -317,6 +318,12 @@ class ModManagerService:
             self.remove(package_id, game_dir)
             LOGGER.info("displaced conflicting loader package=%s", package_id)
         return displaced
+
+    def preview_local_zip(self, zip_path: str | Path, game_dir: Path) -> local_import.LocalImportPreview:
+        return local_import.preview_local_zip(zip_path, game_dir)
+
+    def import_local_zip(self, zip_path: str | Path, game_dir: Path) -> dict[str, object]:
+        return local_import.import_local_zip(self, zip_path, game_dir)
 
     def remove(self, identifier: str, game_dir: Path) -> tuple[list[str], list[str]]:
         return self.remove_many([identifier], game_dir)

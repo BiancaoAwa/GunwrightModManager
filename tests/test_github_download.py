@@ -224,7 +224,7 @@ class GitHubDownloadTests(unittest.TestCase):
                 return {"full_name": "BiancaoAwa/GunwrightModManager"}
 
         http = RenamedHttp()
-        release = GitHubClient(http).latest_repository_release("furryaxw/gunwright-mods")
+        release = GitHubClient(http).latest_repository_release("BiancaoAwa/gunwright-mods")
 
         self.assertEqual(release.tag, "v0.6.0-fix2")
         self.assertEqual(
@@ -235,8 +235,8 @@ class GitHubDownloadTests(unittest.TestCase):
         self.assertEqual(
             http.calls,
             [
-                ("https://api.github.com/repos/furryaxw/gunwright-mods/releases/latest", 3600),
-                ("https://api.github.com/repos/furryaxw/gunwright-mods", 86400),
+                ("https://api.github.com/repos/BiancaoAwa/gunwright-mods/releases/latest", 3600),
+                ("https://api.github.com/repos/BiancaoAwa/gunwright-mods", 86400),
             ],
         )
 

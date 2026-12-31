@@ -37,6 +37,8 @@ Domain modules must not import application, infrastructure, or presentation.
 - `preparer.py`: download verification and install-plan preparation
 - `adoption.py`: adoption of existing game files
 - `local_mods.py`: local-mod inventory assembled from disk, registry, and state
+- `local_import.py`: reads local mod ZIPs, detects plugin files, and previews/imports them into the install pipeline
+- `bundled_components.py`: provisions the bundled Gunwright Mod Hub plugin and BepInEx 6 runtime from `resources/builtin/` through the normal installer and tracks them in `installed.json`
 - `identifiers/`: per-runtime mod identifiers — runtime detection, the directories a
   runtime's installed providers supply, and the identity rules for what lives in them
 - `catalog.py`: concurrent catalog release loading

@@ -1,8 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-31
 
 ### Added
+- feat(manager): bundle the Gunwright Mod Hub 0.1.0 plugin and BepInEx 6 runtime in `resources/builtin/` and auto-provision them into the game directory on startup or settings save
+- feat(release): unified `release.yml` builds Windows and Linux executables with `.sha256` files and publishes a draft release whose notes come from this changelog
+- feat(import): import local mod ZIP archives from the installed page with a preview before install
+- feat(ui): add a Gunwright blueprint theme
 - feat(game): detect the game directory from env, cwd or frozen exe dir
 - feat(game): read the game version from the `demo0.2.9` marker in `GunwrightDemo_Data`
 - feat(userdata): resolve `{UserData}` to the LocalLow `Gunwright Beta` directory
@@ -11,6 +15,11 @@
 - feat(game): add game-path and game-version tests for the new locator
 
 ### Changed
+- build(ci): merge Windows and Linux build workflows into `release.yml`; `tests.yml` now checks bundled runtime files and syntax-checks every client UI script
+- build: `build_exe.ps1` and `build_linux.sh` fail fast when a bundled runtime file is missing
+- docs(readme): document bundled components and the release workflow
+- chore(ui): hide the translation, diagnosis and developer-server entries
+- chore(version): bump `APP_VERSION` to 1.0.0
 - refactor(package): rename the Python package to `gunwright_mod_manager`
 - refactor(identifiers): track the BepInEx 6 `dotnet` directory with `BepInEx`
 - chore(version): restart `APP_VERSION` at 0.1.0 for this fork

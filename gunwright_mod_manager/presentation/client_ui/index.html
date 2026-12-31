@@ -4,7 +4,7 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="color-scheme" content="dark"/>
-    <meta name="theme-color" content="#101213"/>
+    <meta name="theme-color" content="#0b2235"/>
     <title>GunwrightModManager</title>
     <link rel="icon" type="image/png" href="./app-icon.png"/>
     <link rel="stylesheet" href="./app.css"/>
@@ -47,21 +47,21 @@
             <button class="nav-item" type="button" data-page-target="modloaders">
                 <span class="nav-index">04</span><span data-i18n="modloaders">加载器</span>
             </button>
-            <button class="nav-item" type="button" data-page-target="translations">
+            <button class="nav-item" type="button" data-page-target="translations" hidden>
                 <span class="nav-index">05</span><span data-i18n="translations">翻译</span>
             </button>
             <button class="nav-item" type="button" data-page-target="downloads">
-                <span class="nav-index">06</span><span data-i18n="downloads">下载队列</span>
+                <span class="nav-index">05</span><span data-i18n="downloads">下载队列</span>
                 <b id="queue-badge" hidden>0</b>
             </button>
-            <button class="nav-item" type="button" data-page-target="diagnosis">
-                <span class="nav-index">07</span><span data-i18n="diagnosis">错误修复</span>
+            <button class="nav-item" type="button" data-page-target="diagnosis" hidden>
+                <span class="nav-index">06</span><span data-i18n="diagnosis">错误修复</span>
             </button>
             <button class="nav-item" type="button" data-page-target="settings">
-                <span class="nav-index">08</span><span data-i18n="settings">设置</span>
+                <span class="nav-index">06</span><span data-i18n="settings">设置</span>
             </button>
             <button class="nav-item" type="button" data-page-target="about">
-                <span class="nav-index">09</span><span data-i18n="about">关于</span>
+                <span class="nav-index">07</span><span data-i18n="about">关于</span>
             </button>
         </nav>
 
@@ -107,6 +107,8 @@
                 <span id="installed-count">0</span>
                 <!-- 行上的两种点击都不是自明的：说清双击去哪儿、右键做什么。 -->
                 <span class="list-hint" data-i18n="installedRowHint">双击打开模组目录 · 右键多选</span>
+                <button class="secondary-button import-zip-button" id="import-zip" type="button"
+                        data-i18n="importZip">导入 ZIP</button>
                 <div class="filter-chips" role="group" data-i18n-aria="installedFilter">
                     <button class="filter-chip" type="button" id="installed-filter-all"
                             data-installed-filter="all" data-i18n="installedFilterAll">全部
@@ -406,7 +408,7 @@
                                placeholder="https://gh-proxy.com/"/>
                     </div>
                 </div>
-                <div class="form-section developer-server-section">
+                <div class="form-section developer-server-section" hidden>
                     <div class="section-heading">
                         <span>06</span>
                         <div><strong data-i18n="developerServers">开发者服务器</strong><small

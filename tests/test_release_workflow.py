@@ -1,0 +1,68 @@
+import unittest
+from pathlib import Path
+
+from gunwright_mod_manager.infrastructure.self_update import CHECKSUM_SUFFIX, MANAGER_ASSET_NAMES
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+class ReleaseWorkflowTests(unittest.TestCase):
+    def _read(self, relative: str) -> str:
+        return (ROOT / relative).read_text(encoding="utf-8")
+
+    def test_single_release_workflow_replaces_split_builds(self):
+        self.assertFalse((WORKFLOWS / "build-windows.yml").exists())
+        self.assertFalse((WORKFLOWS / "build-linux.yml").exists())
+
+        workflow = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+        self.assertIn('tags:\n      - "v*"', workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("windows-latest", workflow)
+        self.assertIn("ubuntu-latest", workflow)
+        self.assertIn("build_exe.ps1 -SkipInstall", workflow)
+        self.assertIn("sh build_linux.sh", workflow)
+        self.assertIn("actions/upload-artifact@v7", workflow)
+        self.assertIn("actions/download-artifact@v8", workflow)
+        self.assertIn("github.ref_type == 'tag'", workflow)
+        self.assertIn("--verify-tag", workflow)
+        self.assertIn("--draft", workflow)
+        self.assertIn("gh release upload", workflow)
+
+    def test_release_assets_match_self_update_contract(self):
+        workflow = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+        template = (ROOT / ".github" / "RELEASE_NOTES_TEMPLATE.md").read_text(encoding="utf-8")
+        for asset in MANAGER_ASSET_NAMES.values():
+            with self.subTest(asset=asset):
+                self.assertIn(asset, workflow)
+                self.assertIn(asset + CHECKSUM_SUFFIX, workflow)
+                self.assertIn(asset, template)
+
+    def test_workflows_and_scripts_check_bundled_runtime(self):
+        for relative in (
+            ".github/workflows/release.yml",
+            ".github/workflows/tests.yml",
+            "build_exe.ps1",
+            "build_linux.sh",
+        ):
+            with self.subTest(file=relative):
+                text = self._read(relative)
+                self.assertIn("GunwrightModHub.dll", text)
+                self.assertIn("BepInExLoader.zip", text)
+
+        for relative in ("build_exe.ps1", "build_linux.sh"):
+            with self.subTest(file=relative):
+                self.assertIn("resources/builtin", self._read(relative).replace("\\", "/"))
+
+    def test_changelog_contains_current_release_notes(self):
+        from modman import APP_VERSION
+
+        changelog = self._read("CHANGELOG.md")
+        self.assertIn(f"## [{APP_VERSION}]", changelog)
+        self.assertIn("Gunwright Mod Hub", changelog)
+        self.assertIn("release.yml", changelog)
+
+
+if __name__ == "__main__":
+    unittest.main()

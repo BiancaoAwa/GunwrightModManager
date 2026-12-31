@@ -1,0 +1,209 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Resolve release version
+        id: meta
+        shell: bash
+        run: |
+          version="$(python -c 'from modman import APP_VERSION; print(APP_VERSION)')"
+          tag="v${version}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" != "${tag}" ]]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match APP_VERSION ${version}" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Check bundled runtime files
+        run: |
+          test -s resources/builtin/GunwrightModHub.dll
+          test -s resources/builtin/BepInExLoader.zip
+
+      - name: Syntax-check client UI scripts
+        run: |
+          for file in gunwright_mod_manager/presentation/client_ui/js/*.js; do
+            node --check "$file"
+          done
+
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+            asset: GunwrightModManager.exe
+            build_shell: pwsh
+            build_command: .\build_exe.ps1 -SkipInstall
+          - os: ubuntu-latest
+            platform: linux-x64
+            asset: GunwrightModManager-linux-x64
+            build_shell: bash
+            build_command: sh build_linux.sh
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Check bundled runtime files
+        run: |
+          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; raise SystemExit('missing bundled files: '+', '.join(missing)) if missing else None"
+
+      - name: Syntax-check client UI scripts
+        run: |
+          python -c "import pathlib, subprocess; [subprocess.run(['node', '--check', str(path)], check=True) for path in sorted(pathlib.Path('gunwright_mod_manager/presentation/client_ui/js').glob('*.js'))]"
+
+      - name: Build executable
+        shell: ${{ matrix.build_shell }}
+        run: ${{ matrix.build_command }}
+
+      - name: Write SHA-256 checksum
+        env:
+          ASSET_NAME: ${{ matrix.asset }}
+        run: |
+          python -c "import hashlib, os, pathlib; name=os.environ['ASSET_NAME']; path=pathlib.Path('dist')/name; digest=hashlib.sha256(path.read_bytes()).hexdigest(); pathlib.Path(str(path)+'.sha256').write_text(f'{digest}  {name}\n', encoding='ascii')"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: GunwrightModManager-${{ github.ref_name }}-${{ matrix.platform }}
+          path: |
+            dist/${{ matrix.asset }}
+            dist/${{ matrix.asset }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
+
+  release:
+    needs: [prepare, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: GunwrightModManager-${{ github.ref_name }}-*
+          path: staging
+          merge-multiple: true
+
+      - name: Verify release artifacts
+        run: |
+          set -euo pipefail
+          for name in GunwrightModManager.exe GunwrightModManager.exe.sha256 GunwrightModManager-linux-x64 GunwrightModManager-linux-x64.sha256; do
+            test -s "staging/$name" || { echo "Missing release asset: $name" >&2; exit 1; }
+          done
+          (cd staging && sha256sum -c GunwrightModManager-linux-x64.sha256)
+          read -r hash name < staging/GunwrightModManager.exe.sha256
+          echo "${hash}  staging/${name}" | sha256sum -c -
+
+      - name: Generate release notes from CHANGELOG
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          python - <<'PY' > release-notes.md
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["APP_VERSION"]
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(
+              rf"^## \[{re.escape(version)}\].*?$(?P<body>.*?)(?=^## \[|\Z)",
+              re.M | re.S,
+          )
+          match = pattern.search(text)
+          body = match.group("body").strip() if match else ""
+          if not body:
+              body = f"Release {version}. See `CHANGELOG.md` for details."
+          print(body)
+          print()
+          print("---")
+          print("Windows: Windows 10/11 with Microsoft Edge WebView2 Runtime. Verify with `GunwrightModManager.exe.sha256`.")
+          print("Linux: x86-64 executable `GunwrightModManager-linux-x64`. Verify with `GunwrightModManager-linux-x64.sha256`.")
+          print("Builds are unsigned. The manager bundles the Gunwright Mod Hub plugin and the BepInEx 6 runtime.")
+          PY
+
+      - name: Publish draft release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
+            is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+            if [ "$is_draft" != "true" ]; then
+              echo "Release $TAG is already published; refusing to replace its assets" >&2
+              exit 1
+            fi
+          else
+            gh release create "$TAG" \
+              --verify-tag \
+              --draft \
+              --title "GunwrightModManager $TAG" \
+              --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" \
+            staging/GunwrightModManager.exe \
+            staging/GunwrightModManager.exe.sha256 \
+            staging/GunwrightModManager-linux-x64 \
+            staging/GunwrightModManager-linux-x64.sha256 \
+            --clobber
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for name in GunwrightModManager.exe GunwrightModManager.exe.sha256 GunwrightModManager-linux-x64 GunwrightModManager-linux-x64.sha256; do
+            printf '%s\n' "$assets" | grep -Fxq "$name" || { echo "Release asset missing after upload: $name" >&2; exit 1; }
+          done

@@ -232,25 +232,26 @@ function renderModloaderCard(item) {
 
     const actions = document.createElement("div");
     actions.className = "modloader-actions";
-    const page = document.createElement("button");
-    page.className = "secondary-button";
-    page.type = "button";
-    page.textContent = tr("repositoryAction");
-    page.disabled = !item.page_url;
-    page.addEventListener("click", () => {
-        if (item.page_url) void openUrl(item.page_url);
-    });
-    actions.append(page);
+    if (item.page_url) {
+        const page = document.createElement("button");
+        page.className = "secondary-button";
+        page.type = "button";
+        page.textContent = tr("repositoryAction");
+        page.addEventListener("click", () => void openUrl(item.page_url));
+        actions.append(page);
+    }
 
     const busy = queueActive() || state.modloadersLoading;
-    const kind = modloaderActionKind(item);
-    const primary = document.createElement("button");
-    primary.className = "primary-button";
-    primary.type = "button";
-    primary.textContent = tr(kind === "update" ? "update" : kind === "reinstall" ? "reinstall" : "install");
-    primary.disabled = busy;
-    primary.addEventListener("click", () => void installLoader(item));
-    actions.append(primary);
+    if (!item.local) {
+        const kind = modloaderActionKind(item);
+        const primary = document.createElement("button");
+        primary.className = "primary-button";
+        primary.type = "button";
+        primary.textContent = tr(kind === "update" ? "update" : kind === "reinstall" ? "reinstall" : "install");
+        primary.disabled = busy;
+        primary.addEventListener("click", () => void installLoader(item));
+        actions.append(primary);
+    }
 
     if (item.installed) {
         const remove = document.createElement("button");
