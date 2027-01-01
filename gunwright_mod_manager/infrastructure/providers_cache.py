@@ -33,7 +33,7 @@ def read_providers_table(app_dir: Path | str) -> dict[str, Any] | None:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         LOGGER.warning("providers table cache is unreadable (%s): %s", path, exc)
         return None
     table = providers_table(payload)

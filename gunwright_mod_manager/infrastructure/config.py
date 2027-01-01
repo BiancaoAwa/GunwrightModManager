@@ -102,7 +102,7 @@ class ConfigStore:
             return defaults
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             LOGGER.warning("configuration could not be read; using defaults path=%s error=%s", self.path, exc)
             return defaults
         if isinstance(data, dict):

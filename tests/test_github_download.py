@@ -531,6 +531,47 @@ class HttpCachePolicyTests(unittest.TestCase):
         self.assertIsNone(validators[0])
         self.assertIn("exceeds this call's limit", "\n".join(logs.output))
 
+    def test_malformed_cache_metadata_is_treated_as_a_miss(self):
+        meta_path, body_path = self.http._cache_paths(self.url, self.accept)
+        meta_path.parent.mkdir(parents=True, exist_ok=True)
+        body_path.write_bytes(b"cached")
+        malformed = (
+            "[]",
+            json.dumps({"fetched_at": "not-a-number", "etag": "stale"}),
+        )
+        for raw_meta in malformed:
+            with self.subTest(meta=raw_meta):
+                meta_path.write_text(raw_meta, encoding="utf-8")
+                with patch(
+                    "gunwright_mod_manager.infrastructure.http_client.urlopen",
+                    return_value=FakeResponse(b"fresh", self.url),
+                ):
+                    self.assertEqual(self._fetch(cache_seconds=3600), b"fresh")
+
+    def test_a_malformed_content_length_does_not_crash_the_fetch(self):
+        response = FakeResponse(b"fresh", self.url)
+        response.headers["Content-Length"] = "not-a-number"
+        with patch("gunwright_mod_manager.infrastructure.http_client.urlopen", return_value=response):
+            self.assertEqual(self._fetch(cache_seconds=0), b"fresh")
+
+    def test_github_proxy_also_wraps_release_sidecar_text_requests(self):
+        requests = []
+        proxy_url = "https://mirror.example.com/"
+        url = "https://github.com/BiancaoAwa/GunwrightModManager/releases/download/v1.0.0/x.sha256"
+
+        def respond(request, **_kwargs):
+            requests.append(request)
+            return FakeResponse(b"abc  x.sha256\n", f"{proxy_url}{url}")
+
+        with patch("gunwright_mod_manager.infrastructure.http_client.urlopen", side_effect=respond):
+            data = HttpClient(
+                self.root / "cache",
+                github_proxy_url=proxy_url,
+            ).get_bytes(url, allowed_hosts={"github.com"})
+
+        self.assertEqual(data, b"abc  x.sha256\n")
+        self.assertEqual(requests[0].full_url, f"{proxy_url}{url}")
+
     def test_an_asset_download_writes_only_its_destination(self):
         asset = ReleaseAsset(
             id=1,

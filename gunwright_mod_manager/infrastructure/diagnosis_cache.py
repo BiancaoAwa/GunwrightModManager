@@ -33,7 +33,7 @@ def read_diagnosis_pack(app_dir: Path | str) -> dict[str, Any] | None:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         LOGGER.warning("diagnosis pack cache is unreadable (%s): %s", path, exc)
         return None
     pack = diagnosis_pack(payload)

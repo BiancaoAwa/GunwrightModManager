@@ -316,7 +316,7 @@ class StateStore:
                 return deepcopy(EMPTY_STATE)
             try:
                 state = json.loads(self.path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
+            except (OSError, ValueError) as exc:
                 raise InstallError(f"cannot read installed state: {exc}") from exc
             if not isinstance(state, dict):
                 raise InstallError("installed state is malformed")

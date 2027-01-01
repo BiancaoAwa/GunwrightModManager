@@ -10,6 +10,9 @@
 - fix(shell): fall back to environment/recorded manager paths when a configured `ManagerPath` is stale, and cache the launch lookup instead of reading disk every OnGUI frame
 - fix(bundled): recover from an unreadable `manager-path.txt` instead of failing bundled-component provisioning
 - fix(update): refuse self-updates when no published SHA-256 can be read, and clean up stale `build_linux.sh` test triggers
+- fix(storage): fall back to defaults or clear errors when `config.json`, state, local registry files or cached diagnosis/providers JSON contain invalid UTF-8
+- fix(http): ignore malformed HTTP cache metadata and `Content-Length` headers instead of crashing the fetch
+- fix(proxy): route GitHub Release checksum sidecar reads through the GitHub acceleration proxy as well, so self-update and package verification work when the proxy is enabled
 
 ### Removed
 - build(release): drop the Linux build script, CI build matrix entry and release assets; releases are Windows-only
