@@ -56,6 +56,7 @@ jobs:
 
       - name: Check bundled runtime files
         run: |
+          test -s resources/builtin/GunwrightModAPI.dll
           test -s resources/builtin/GunwrightModHub.dll
           test -s resources/builtin/BepInExLoader.zip
 

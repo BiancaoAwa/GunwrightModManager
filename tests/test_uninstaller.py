@@ -89,6 +89,9 @@ class UninstallerTests(unittest.TestCase):
             self.assertEqual(
                 plan["files"],
                 [
+                    str(plugin / "GunwrightModAPI.dll"),
+                    str(plugin / "GunwrightModAPI.dll.disable"),
+                    str(plugin / "GunwrightModAPI.dll.disabled"),
                     str(plugin / "GunwrightModHub.dll"),
                     str(plugin / "GunwrightModHub.dll.disable"),
                     str(plugin / "GunwrightModHub.dll.disabled"),

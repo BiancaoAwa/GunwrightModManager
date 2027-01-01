@@ -24,7 +24,7 @@ flowchart TB
       ui["presentation/client_ui/<br/>index.html、app.css、js/*.js"]
     end
     core["registry_core/<br/>semver、models、registry、compatibility、diagnosis、pack_manifest、package_paths"]
-    res["resources/<br/>app-icon.ico、builtin/（GunwrightModHub.dll、BepInExLoader.zip）"]
+    res["resources/<br/>app-icon.ico、builtin/（GunwrightModAPI.dll、GunwrightModHub.dll、BepInExLoader.zip）"]
     tests["tests/<br/>unittest 套件、fixtures/dll_metadata、fixtures/client_ui"]
     tools["tools/<br/>gui_render_check.py、pack_fixture.py、metadata_cache_stats.py"]
     docs["docs/<br/>architecture.*、Flow.*、log-upload-design.*"]
@@ -80,7 +80,7 @@ flowchart TB
 | `__pycache__/`、`*.pyc`、`*.spec` | Python 导入与 PyInstaller | 否 |
 | `.venv/` | 本地虚拟环境 | 否 |
 
-发行资产由 `release.yml` 在 `v<APP_VERSION>` 标签上挂到草稿 Release：先跑测试与脚本语法检查，再构建管理器和卸载器两个 Windows 可执行文件并校验各自的 `.sha256`，说明从 `CHANGELOG.md` 对应版本段落生成；`workflow_dispatch` 只构建上传 Actions 产物，不创建 Release。`resources/builtin/` 里的 Gunwright Mod Hub 插件与 BepInEx 6 压缩包会随可执行文件打包。游戏目录会自动从 Steam 库、常见用户目录和磁盘根目录检测，设置页也提供「自动寻找」。清理临时物：删除 `dist/`、`build/`、`*.spec` 和各 `__pycache__/`；删除 `.venv/` 即移除本地虚拟环境。
+发行资产由 `release.yml` 在 `v<APP_VERSION>` 标签上挂到草稿 Release：先跑测试与脚本语法检查，再构建管理器和卸载器两个 Windows 可执行文件并校验各自的 `.sha256`，说明从 `CHANGELOG.md` 对应版本段落生成；`workflow_dispatch` 只构建上传 Actions 产物，不创建 Release。`resources/builtin/` 里的 Gunwright Mod API 插件、Gunwright Mod Hub 插件与 BepInEx 6 压缩包会随可执行文件打包。游戏目录会自动从 Steam 库、常见用户目录和磁盘根目录检测，设置页也提供「自动寻找」。清理临时物：删除 `dist/`、`build/`、`*.spec` 和各 `__pycache__/`；删除 `.venv/` 即移除本地虚拟环境。
 
 ## 待完成功能
 

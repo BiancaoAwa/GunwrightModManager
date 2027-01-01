@@ -2,7 +2,7 @@
 """Standalone uninstaller for GunwrightModManager.
 
 Shows a checklist of removable components (manager files, user data, loader
-runtime, Mod Hub plugin, game-side management records) and removes only the
+runtime, Mod API / Mod Hub plugins, game-side management records) and removes only the
 items the user selects.  Uses only the Python standard library.
 """
 
@@ -47,8 +47,8 @@ ITEM_DEFINITIONS: tuple[tuple[str, str, str, bool], ...] = (
     ),
     (
         "modhub",
-        "游戏目录中的 Gunwright Mod Hub 插件",
-        "BepInEx\\plugins\\GunwrightModHub.dll（及其禁用文件）",
+        "游戏目录中的 Gunwright Mod API 与 Mod Hub 插件",
+        "BepInEx\\plugins\\GunwrightModAPI.dll、GunwrightModHub.dll（及其禁用文件）",
         False,
     ),
     (
@@ -182,11 +182,12 @@ def build_plan(
             directories.append(str(game_dir / "GunwrightModManager"))
         if "modhub" in chosen:
             plugin_dir = game_dir / "BepInEx" / "plugins"
-            files.extend([
-                str(plugin_dir / "GunwrightModHub.dll"),
-                str(plugin_dir / "GunwrightModHub.dll.disable"),
-                str(plugin_dir / "GunwrightModHub.dll.disabled"),
-            ])
+            for name in ("GunwrightModAPI.dll", "GunwrightModHub.dll"):
+                files.extend([
+                    str(plugin_dir / name),
+                    str(plugin_dir / f"{name}.disable"),
+                    str(plugin_dir / f"{name}.disabled"),
+                ])
         if "loader" in chosen:
             for name in ("BepInEx", "dotnet"):
                 directories.append(str(game_dir / name))

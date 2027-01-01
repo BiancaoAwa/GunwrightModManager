@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- feat(modhub): split the in-game Mod Hub into a thin UI shell and the standalone Gunwright Mod API plugin (`local.gunwright.modapi`); the shell declares a hard BepInEx dependency and calls the API for state reads and manager launching
+- feat(bundled): bundle the compiled `GunwrightModAPI.dll` adapter alongside `GunwrightModHub.dll` and provision both as managed packages; the uninstaller checklist and bundled-resource checks cover both DLLs
+
 ## [1.0.1] - 2027-01-02
 
 ### Added

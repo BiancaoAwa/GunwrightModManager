@@ -24,7 +24,7 @@ flowchart TB
       ui["presentation/client_ui/<br/>index.html, app.css, js/*.js"]
     end
     core["registry_core/<br/>semver, models, registry, compatibility, diagnosis, pack_manifest, package_paths"]
-    res["resources/<br/>app-icon.ico, builtin/ (GunwrightModHub.dll, BepInExLoader.zip)"]
+    res["resources/<br/>app-icon.ico, builtin/ (GunwrightModAPI.dll, GunwrightModHub.dll, BepInExLoader.zip)"]
     tests["tests/<br/>unittest suite, fixtures/dll_metadata, fixtures/client_ui"]
     tools["tools/<br/>gui_render_check.py, pack_fixture.py, metadata_cache_stats.py"]
     docs["docs/<br/>architecture.*, Flow.*, log-upload-design.*"]
@@ -80,7 +80,7 @@ The source tree above is the complete top level; every node was taken from the r
 | `__pycache__/`, `*.pyc`, `*.spec` | Python imports and PyInstaller | no |
 | `.venv/` | local virtual environment | no |
 
-Release assets are attached to `v<APP_VERSION>` tags by `release.yml`: it runs tests and script syntax checks first, builds the Windows manager and uninstaller executables, verifies their `.sha256` files, and uploads them to a draft GitHub Release whose notes are seeded from the matching `CHANGELOG.md` section. `workflow_dispatch` builds artifacts only and does not create a release. The Gunwright Mod Hub plugin and BepInEx 6 archive in `resources/builtin/` are packaged into the executable. The game directory is auto-detected from Steam libraries, common user folders and drive roots, and Settings also offers an Auto-find button. Clean temporary output by deleting `dist/`, `build/`, `*.spec`, and `__pycache__/` directories; delete `.venv/` to drop the local environment.
+Release assets are attached to `v<APP_VERSION>` tags by `release.yml`: it runs tests and script syntax checks first, builds the Windows manager and uninstaller executables, verifies their `.sha256` files, and uploads them to a draft GitHub Release whose notes are seeded from the matching `CHANGELOG.md` section. `workflow_dispatch` builds artifacts only and does not create a release. The Gunwright Mod API plugin, Gunwright Mod Hub plugin and BepInEx 6 archive in `resources/builtin/` are packaged into the executable. The game directory is auto-detected from Steam libraries, common user folders and drive roots, and Settings also offers an Auto-find button. Clean temporary output by deleting `dist/`, `build/`, `*.spec`, and `__pycache__/` directories; delete `.venv/` to drop the local environment.
 
 ## Open work
 

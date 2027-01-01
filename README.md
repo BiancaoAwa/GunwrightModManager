@@ -19,7 +19,7 @@ The manager reads a registry (three JSON documents: `packages.json`, `environmen
 
 Both BepInEx (`winhttp.dll` or `doorstop_config.ini` plus `BepInEx/core/BepInEx*.dll`; BepInEx 6's `dotnet/` runtime directory is tracked with it) and MelonLoader identifiers are supported. Directories and capabilities come from the installed loaders' `supply` table.
 
-The manager bundles the Gunwright Mod Hub plugin and BepInEx 6 runtime under `resources/builtin/`. On every startup, settings save and loader-page refresh it checks for missing or incomplete components and reinstalls them through the normal installer, recording them in `installed.json`; it skips while the game is running or another loader is already managed. The loader page is preview-only and shows detailed component versions instead of offering manual download, install or removal controls.
+The manager bundles the Gunwright Mod API plugin, the thin Gunwright Mod Hub plugin and the BepInEx 6 runtime under `resources/builtin/`. The Mod API is maintained in its own repository and shipped here as a compiled adapter; the Mod Hub depends on it for manager-state reads and launching the manager. On every startup, settings save and loader-page refresh the manager checks for missing or incomplete components and reinstalls them through the normal installer, recording them in `installed.json`; it skips while the game is running or another loader is already managed. The loader page is preview-only and shows detailed component versions instead of offering manual download, install or removal controls.
 
 The About page states that this build is modified from SprocketModManager 0.2.1 and links to both this repository and the upstream repository.
 
@@ -70,7 +70,7 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # and the
 
 ## Uninstalling
 
-Uninstall mods from the Installed page. The manager writes no registry keys and creates no shortcuts; run `GunwrightModManagerUninstaller.exe` in the same folder to pick which manager files, user data, game records, Mod Hub plugin or loader runtime to remove from a checklist. You can also delete the executable and manually remove the manager data directory and `<game directory>\GunwrightModManager`.
+Uninstall mods from the Installed page. The manager writes no registry keys and creates no shortcuts; run `GunwrightModManagerUninstaller.exe` in the same folder to pick which manager files, user data, game records, Mod API / Mod Hub plugins or loader runtime to remove from a checklist. You can also delete the executable and manually remove the manager data directory and `<game directory>\GunwrightModManager`.
 
 ## Privacy and boundaries
 

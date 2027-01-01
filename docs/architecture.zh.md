@@ -37,7 +37,7 @@ domain 模块不得导入 application、infrastructure 或 presentation。
 - `adoption.py`：接管已有的游戏文件
 - `local_mods.py`：由磁盘、注册表与状态汇总出的本地模组清单
 - `local_import.py`：读取本地模组 ZIP、识别插件文件并预览/导入到安装管线
-- `bundled_components.py`：通过正常安装器把 `resources/builtin/` 内置的 Gunwright Mod Hub 插件与 BepInEx 6 加载器部署到游戏目录，并登记到 `installed.json`
+- `bundled_components.py`：通过正常安装器把 `resources/builtin/` 内置的 Gunwright Mod API 插件、Gunwright Mod Hub 插件与 BepInEx 6 加载器部署到游戏目录，并登记到 `installed.json`
 - `identifiers/`：按运行时区分的模组标识符——运行时检测、某运行时已安装的供给方所提供
   的目录，以及其中条目的身份规则
 - `catalog.py`：并发加载目录 Release
