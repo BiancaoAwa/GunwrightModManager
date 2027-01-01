@@ -32,6 +32,7 @@ function wireEvents() {
         await pollQueue(true);
     });
     $("#browse-game-path").addEventListener("click", chooseGamePath);
+    $("#detect-game-path").addEventListener("click", detectGamePath);
     ["#debug-mode", "#proxy-enabled", "#github-proxy-enabled", "#text-scale"]
         .forEach((selector) => $(selector).addEventListener("change", () => scheduleSettingsSave(0)));
     $("#language-select").addEventListener("change", (event) => {
@@ -44,7 +45,6 @@ function wireEvents() {
     $("#github-proxy-enabled").addEventListener("change", syncProxyControls);
     $("#add-developer-server").addEventListener("click", addDeveloperServer);
     $("#github-login-button").addEventListener("click", handleGithubAuth);
-    $("#environment-install-loader").addEventListener("click", () => void showPage("modloaders"));
     $("#kill-gunwright").addEventListener("click", () => void killRunningGunwright());
     $("#text-scale").addEventListener("input", (event) => {
         applyTextScale(event.target.value);
@@ -59,6 +59,7 @@ function wireEvents() {
         else void openUrl(state.update.page_url);
     });
     $("#open-repository").addEventListener("click", () => openUrl(state.links.repository));
+    $("#open-upstream-repository").addEventListener("click", () => openUrl(state.links.upstream));
     $("#open-registry").addEventListener("click", () => openUrl(state.links.registry));
     $("#open-manager-directory").addEventListener("click", openManagerDirectory);
     $("#open-game-directory").addEventListener("click", openGameDirectory);

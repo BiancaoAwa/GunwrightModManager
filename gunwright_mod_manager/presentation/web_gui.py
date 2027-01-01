@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from .api_constants import MANAGER_REPOSITORY, REGISTRY_WEBSITE_URL
+from .api_constants import MANAGER_REPOSITORY, REGISTRY_WEBSITE_URL, UPSTREAM_REPOSITORY
 from .controllers import (
     CatalogController,
     DeveloperServerController,
@@ -43,8 +43,8 @@ from ..domain.compatibility import DEFAULT_GAME_CAPABILITY, CapabilityEnvironmen
 from ..domain.errors import ModManagerError
 from ..domain.models import ReleaseInfo, VERSION_TEMPLATE
 from ..domain.semver import Version
-from ..infrastructure.config import ConfigStore, detect_language, effective_game_path, effective_github_proxy_url, \
-    effective_proxy_url
+from ..infrastructure.config import ConfigStore, detect_language, effective_game_directory, \
+    effective_game_path, effective_github_proxy_url, effective_proxy_url
 from ..infrastructure.credential_store import CredentialStore
 from ..infrastructure.desktop import open_directory
 from ..infrastructure import app_cache
@@ -112,6 +112,7 @@ class ClientApi:
         self._config_lock = threading.RLock()
         self._window: Any = None
         self._bundled_provision_enabled = False
+        self._provision_lock = threading.Lock()
         self._close_pending = False
         self._destroy_scheduled = False
         self._mutation_lock = threading.Lock()
@@ -160,11 +161,7 @@ class ClientApi:
         return self._environment_monitor.snapshot()
 
     def _game_path_or_none(self) -> Path | None:
-        value = effective_game_path(self.config)
-        if not value:
-            return None
-        path = Path(value).expanduser()
-        return path if (path / "GunwrightDemo.exe").is_file() else None
+        return effective_game_directory(self.config)
 
     def providers_table(self) -> tuple[dict[str, Any] | None, str]:
         """加载器包↔游戏表：索引里那份优先，其次用上次同步缓存下来的那份，都没有就是「没有表」。
@@ -412,11 +409,20 @@ class ClientApi:
         """只在真实 GUI 会话启用携带组件自动落盘，避免 API 单测改动假游戏目录。"""
         self._bundled_provision_enabled = True
 
+    def provision_bundled_on_startup(self) -> None:
+        """每次桌面端启动先检查并补装内置加载器与 Mod Hub，不等前端页面触发。"""
+        self._provision_bundled()
+
     def _provision_bundled(self) -> None:
         if not self._bundled_provision_enabled:
             return
+        with self._provision_lock:
+            self._provision_bundled_locked()
+
+    def _provision_bundled_locked(self) -> None:
         game_dir = self._game_path_or_none()
         if game_dir is None:
+            LOGGER.info("bundled components check skipped reason=game_path_missing")
             return
         try:
             from ..application.bundled_components import ensure_bundled_components
@@ -434,6 +440,8 @@ class ClientApi:
             self.data_invalidate([KEY_INSTALLED, KEY_ENVIRONMENT, KEY_LOADERS])
         elif outcome.skipped and outcome.skipped != "up_to_date":
             LOGGER.info("bundled components skipped reason=%s game_dir=%s", outcome.skipped, game_dir)
+        else:
+            LOGGER.info("bundled components check complete game_dir=%s state=%s", game_dir, outcome.skipped)
 
     # ---- 数据层 ↔ 界面 ------------------------------------------------------
 
@@ -661,6 +669,7 @@ class ClientApi:
         return self._installation_controller.get_environment(*args, **kwargs)
 
     def get_modloaders(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        self._provision_bundled()
         return self._installation_controller.get_modloaders(*args, **kwargs)
 
     def install_modloader(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -821,7 +830,7 @@ class ClientApi:
             value = effective_game_path(self.config)
             if not value:
                 raise ValueError("no Gunwright path is configured")
-            directory = Path(value).expanduser()
+            directory = effective_game_directory(self.config) or Path(value).expanduser()
             if not directory.is_dir():
                 raise OSError(f"Gunwright directory is not on disk: {directory}")
             open_directory(directory)
@@ -856,7 +865,8 @@ class ClientApi:
             value = effective_game_path(self.config)
             if not value:
                 raise ValueError("no Gunwright path is configured")
-            removed = app_cache.clear_file_metadata_cache(Path(value).expanduser())
+            directory = effective_game_directory(self.config) or Path(value).expanduser()
+            removed = app_cache.clear_file_metadata_cache(directory)
             LOGGER.info(
                 "cleared dll metadata cache files=%d bytes=%d", removed.files, removed.bytes_removed
             )
@@ -950,7 +960,10 @@ class ClientApi:
                 if parsed.path.rstrip("/").casefold() == "/login/device":
                     webbrowser.open(str(url))
                     return self._success()
-                allowed_repositories = {MANAGER_REPOSITORY.casefold()}
+                allowed_repositories = {
+                    MANAGER_REPOSITORY.casefold(),
+                    UPSTREAM_REPOSITORY.casefold(),
+                }
                 service = self._current_service()
                 if service.registry:
                     allowed_repositories.update(

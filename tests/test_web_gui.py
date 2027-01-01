@@ -640,13 +640,15 @@ class WebGuiTests(unittest.TestCase):
                 with patch("gunwright_mod_manager.presentation.web_gui.webbrowser.open") as open_browser:
                     registry = api.open_url(links["registry"])
                     repository = api.open_url(links["repository"])
+                    upstream = api.open_url(links["upstream"])
                     elsewhere = api.open_url("https://example.invalid/sponsor")
             finally:
                 api.install_queue.close()
 
         self.assertTrue(registry["ok"])
         self.assertTrue(repository["ok"])
-        self.assertEqual(open_browser.call_count, 2)
+        self.assertTrue(upstream["ok"])
+        self.assertEqual(open_browser.call_count, 3)
         self.assertFalse(elsewhere["ok"])
         self.assertNotIn("kofi", links)
         self.assertNotIn("afdian", links)
@@ -727,7 +729,8 @@ class WebGuiTests(unittest.TestCase):
         self.assertIn('id="text-scale"', html)
         self.assertNotIn("window.alert", javascript)
         self.assertNotIn("window.confirm", javascript)
-        self.assertIn("async function installLoader", javascript)
+        self.assertNotIn("async function installLoader", javascript)
+        self.assertNotIn("async function removeLoader", javascript)
         self.assertIn("function sanitizeReadmeHtml", javascript)
         self.assertIn('callApi("get_package_readme"', javascript)
         self.assertIn("metadata.textContent = localized(pkg.description, pkg.id)", javascript)
@@ -793,20 +796,18 @@ class WebGuiTests(unittest.TestCase):
             r'translations:[\s]*\{[\s]*kicker:[\s]*"pageLocalization"',
         )
 
-    def test_packs_use_a_separate_client_page(self):
+    def test_packs_are_hidden_from_the_client_page(self):
         root = Path(__file__).parents[1] / "gunwright_mod_manager" / "presentation" / "client_ui"
         html = (root / "index.html").read_text(encoding="utf-8")
         javascript = client_javascript(root)
 
-        self.assertIn('data-page-target="packs"', html)
-        self.assertIn('id="page-packs" data-page="packs"', html)
-        self.assertIn('id="pack-list"', html)
-        self.assertIn('function isPackPackage(pkg) {', javascript)
-        self.assertIn("if (view.packs) return isPackPackage(pkg);", javascript)
         self.assertRegex(
-            javascript,
-            r'packs:[\s]*\{[\s]*kicker:[\s]*"pagePacks"',
+            html,
+            r'<button class="nav-item"[^>]*data-page-target="packs"[^>]*hidden>',
         )
+        self.assertIn('id="page-packs" data-page="packs" hidden', html)
+        self.assertIn('HIDDEN_PAGES = new Set(["packs", "translations", "diagnosis"])', javascript)
+        self.assertIn('if (isPackPackage(pkg)) return false;', javascript)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for the client initialization smoke test")
     def test_translation_dictionary_initializes_without_tdz_errors(self):
@@ -914,7 +915,10 @@ class DirectoryAndCacheActionTests(unittest.TestCase):
             game.mkdir()
             api = self._api(Path(directory) / "app", game)
             try:
-                with patch("gunwright_mod_manager.presentation.web_gui.open_directory") as opener:
+                with (
+                    patch("gunwright_mod_manager.infrastructure.config.detect_game_path", return_value=""),
+                    patch("gunwright_mod_manager.presentation.web_gui.open_directory") as opener,
+                ):
                     result = api.open_game_directory()
             finally:
                 api.install_queue.close()
@@ -942,7 +946,10 @@ class DirectoryAndCacheActionTests(unittest.TestCase):
             missing = Path(directory) / "gone"
             api = self._api(Path(directory) / "app", missing)
             try:
-                with patch("gunwright_mod_manager.presentation.web_gui.open_directory") as opener:
+                with (
+                    patch("gunwright_mod_manager.infrastructure.config.detect_game_path", return_value=""),
+                    patch("gunwright_mod_manager.presentation.web_gui.open_directory") as opener,
+                ):
                     result = api.open_game_directory()
             finally:
                 api.install_queue.close()
@@ -1003,7 +1010,8 @@ class DirectoryAndCacheActionTests(unittest.TestCase):
             cached.write_text("{}", encoding="utf-8")
             api = self._api(Path(directory) / "app", game)
             try:
-                result = api.clear_metadata_cache()
+                with patch("gunwright_mod_manager.infrastructure.config.detect_game_path", return_value=""):
+                    result = api.clear_metadata_cache()
                 cached_gone = not cached.exists()
             finally:
                 api.install_queue.close()

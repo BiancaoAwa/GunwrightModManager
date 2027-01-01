@@ -56,6 +56,22 @@ async function chooseGamePath() {
     if (result.path) scheduleSettingsSave(0);
 }
 
+async function detectGamePath() {
+    const result = await callApi("find_game_path");
+    if (!result.ok) {
+        resultError(result);
+        return;
+    }
+    if (!result.path) {
+        toast(tr("steamNotFound"));
+        setStatus(tr("steamNotFound"), "error");
+        return;
+    }
+    $("#game-path").value = result.path;
+    scheduleSettingsSave(0);
+    toast(tr("gamePathDetected", {path: result.path}));
+}
+
 async function openManagerDirectory() {
     const result = await callApi("open_manager_directory");
     if (!result.ok) {

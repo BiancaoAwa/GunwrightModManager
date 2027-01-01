@@ -83,5 +83,6 @@ Product-specific Release metadata and remote checksum lookup remain in
 - `controllers/`: feature-specific WebView API implementations
 - `client_ui/`: HTML, CSS, JavaScript, and packaged image resources
 
-`modman.py` is the executable entry point. Package-level public domain symbols
-remain exported by `gunwright_mod_manager.__init__`.
+`modman.py` is the executable entry point; `uninstaller.py` is the standalone
+uninstaller entry point. Package-level public domain symbols remain exported by
+`gunwright_mod_manager.__init__`.

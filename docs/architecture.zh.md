@@ -79,4 +79,4 @@ utilities 只能依赖 Python 标准库与 domain 错误。产品特定的 Relea
 - `controllers/`：按功能划分的 WebView API 实现
 - `client_ui/`：HTML、CSS、JavaScript 与打包的图片资源
 
-`modman.py` 是可执行入口。包级公开 domain 符号仍由 `gunwright_mod_manager.__init__` 导出。
+`modman.py` 是可执行入口，`uninstaller.py` 是独立卸载器入口。包级公开 domain 符号仍由 `gunwright_mod_manager.__init__` 导出。

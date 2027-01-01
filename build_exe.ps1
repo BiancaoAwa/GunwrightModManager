@@ -6,7 +6,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VenvPython = Join-Path $ProjectRoot '.venv\Scripts\python.exe'
-$Python = if (Test-Path -LiteralPath $VenvPython) { $VenvPython } else { 'python' }
+$Python = if ($env:GWMM_PYTHON -and (Test-Path -LiteralPath $env:GWMM_PYTHON)) {
+    $env:GWMM_PYTHON
+} elseif (Test-Path -LiteralPath $VenvPython) {
+    $VenvPython
+} else {
+    'python'
+}
 
 Push-Location $ProjectRoot
 try {
@@ -79,6 +85,53 @@ VSVersionInfo(
     $Hash = Get-FileHash -Algorithm SHA256 -LiteralPath $Output
     Write-Host "Built $Output"
     Write-Host "SHA256 $($Hash.Hash)"
+
+    $UninstallerVersionFile = Join-Path $ProjectRoot 'dist\uninstaller_version_info.txt'
+    [IO.File]::WriteAllText($UninstallerVersionFile, @"
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=($($Numeric -join ', ')),
+    prodvers=($($Numeric -join ', ')),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable(
+        '040904B0',
+        [StringStruct('CompanyName', 'BiancaoAwa'),
+         StringStruct('FileDescription', 'GunwrightModManager Uninstaller'),
+         StringStruct('FileVersion', '$AppVersion'),
+         StringStruct('InternalName', 'GunwrightModManagerUninstaller'),
+         StringStruct('OriginalFilename', 'GunwrightModManagerUninstaller.exe'),
+         StringStruct('ProductName', 'GunwrightModManager Uninstaller'),
+         StringStruct('ProductVersion', '$AppVersion')])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+"@, (New-Object Text.UTF8Encoding($false)))
+
+    & $Python -m PyInstaller `
+        --version-file "$UninstallerVersionFile" `
+        --noconfirm `
+        --clean `
+        --noupx `
+        --onefile `
+        --windowed `
+        --name GunwrightModManagerUninstaller `
+        --icon "resources\app-icon.ico" `
+        uninstaller.py
+    if ($LASTEXITCODE -ne 0) { throw "PyInstaller uninstaller failed with exit code $LASTEXITCODE" }
+
+    $UninstallerOutput = Join-Path $ProjectRoot 'dist\GunwrightModManagerUninstaller.exe'
+    $UninstallerHash = Get-FileHash -Algorithm SHA256 -LiteralPath $UninstallerOutput
+    Write-Host "Built $UninstallerOutput"
+    Write-Host "SHA256 $($UninstallerHash.Hash)"
 }
 finally {
     Pop-Location

@@ -211,6 +211,16 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     white-space: nowrap;
 }
 
+/* 左下角版本行要同时容纳内部版本和 Public 版本，窄侧栏里换成两行而不是截断。 */
+#environment-gunwright {
+    display: block;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+
 .environment-line.warning, .environment-line.error {
     color: var(--danger);
 }

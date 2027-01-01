@@ -7,8 +7,8 @@ from pathlib import Path
 HOSTED_REGISTRY_URL = "https://biancaoawa.github.io/GunwrightRegistry"
 DEFAULT_INDEX_URL = HOSTED_REGISTRY_URL
 
-# 管理器自己的发布就放在注册表仓库里：tag `v<版本>`，资产是各平台的单文件（`GunwrightModManager.exe`、
-# `GunwrightModManager-linux-x64`）与各自的 `.sha256`。
+# 管理器自己的发布放在 `BiancaoAwa/GunwrightModManager`：tag `v<版本>`，资产是 Windows 单文件
+# `GunwrightModManager.exe` 与 `GunwrightModManagerUninstaller.exe` 及各自的 `.sha256`。
 MANAGER_REPOSITORY = "BiancaoAwa/GunwrightModManager"
 
 

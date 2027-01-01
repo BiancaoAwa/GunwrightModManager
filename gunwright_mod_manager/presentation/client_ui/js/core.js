@@ -64,7 +64,7 @@ const PAGE_META = {
 };
 
 // Pages kept in the DOM for compatibility but hidden from the Gunwright UI.
-const HIDDEN_PAGES = new Set(["translations", "diagnosis"]);
+const HIDDEN_PAGES = new Set(["packs", "translations", "diagnosis"]);
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

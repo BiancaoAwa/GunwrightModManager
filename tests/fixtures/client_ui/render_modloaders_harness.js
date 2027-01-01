@@ -92,16 +92,15 @@ class FakeElement {
 const elements = {
     "#modloader-list": new FakeElement("section"),
     "#modloader-count": new FakeElement("span"),
+    "#modloader-gw-versions": new FakeElement("span"),
 };
 for (const selector of [
     "#environment-gunwright", "#environment-loaders", "#environment-note",
     "#status-text", ".status-mark", "#toast-region",
-    // 装加载器会跳去下载页：真 `showPage` 要写这几个节点。
     "#page-kicker", "#page-title", "#page-subtitle", "#header-actions",
 ]) {
     elements[selector] = new FakeElement("div");
 }
-elements["#environment-install-loader"] = new FakeElement("button");
 
 const documentStub = {
     createElement: (tag) => new FakeElement(tag),
@@ -288,7 +287,10 @@ async function exercise() {
         toasts,
         sidebar: {
             loaders: elements["#environment-loaders"].children.map((line) => line.textContent),
-            installHidden: Boolean(elements["#environment-install-loader"].hidden),
+        },
+        gwVersions: {
+            text: elements["#modloader-gw-versions"].textContent,
+            hidden: Boolean(elements["#modloader-gw-versions"].hidden),
         },
     };
 }

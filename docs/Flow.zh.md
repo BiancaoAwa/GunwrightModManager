@@ -30,6 +30,7 @@ flowchart TB
     docs["docs/<br/>architecture.*、Flow.*、log-upload-design.*"]
     wf[".github/workflows/<br/>tests.yml、release.yml"]
     build["build_exe.ps1、build_exe.bat"]
+    uninstaller["uninstaller.py<br/>独立卸载器入口"]
     entry --> pres
     pres --> ctrl
     pres --> ui
@@ -41,21 +42,25 @@ flowchart TB
     utl --> core
     inf --> utl
     build --> entry
+    build --> uninstaller
     tests --> PKG
     tests --> core
   end
   subgraph ART["构建产物与临时文件（不入库）"]
     exe["dist/GunwrightModManager.exe<br/>PyInstaller 单文件、无控制台窗口"]
+    unexe["dist/GunwrightModManagerUninstaller.exe<br/>独立卸载器"]
+    sha["dist/*.exe.sha256<br/>发布校验和"]
     vf["dist/file_version_info.txt<br/>生成的 Windows 版本资源"]
     pyc["__pycache__/、*.pyc"]
     venv[".venv/"]
     spec["*.spec"]
   end
-  subgraph TODO["TODO"]
+  subgraph TODO["已知边界"]
     t2["日志上传地址为空且入口随错误修复页隐藏；<br/>上传仍返回 log_upload_disabled"]
-    t3["游戏目录没有 Steam 自动检测；<br/>用 GUNWRIGHT_GAME_PATH 或 --game-path"]
   end
   build --> exe
+  build --> unexe
+  build --> sha
   build --> vf
   entry --> pyc
   req --> venv
@@ -69,12 +74,13 @@ flowchart TB
 | 产物 | 由谁生成 | 是否入库 |
 |---|---|---|
 | `dist/GunwrightModManager.exe` | `build_exe.ps1`（PyInstaller `--onefile --windowed`，名称 `GunwrightModManager`） | 否（`dist/` 被忽略） |
-| `dist/GunwrightModManager.exe.sha256` | `release.yml` | 否 |
+| `dist/GunwrightModManagerUninstaller.exe` | `build_exe.ps1`（独立卸载器） | 否 |
+| `dist/GunwrightModManager.exe.sha256`、`dist/GunwrightModManagerUninstaller.exe.sha256` | `build_exe.ps1` / `release.yml` | 否 |
 | `dist/file_version_info.txt` | `build_exe.ps1`，版本取自 `APP_VERSION` | 否 |
 | `__pycache__/`、`*.pyc`、`*.spec` | Python 导入与 PyInstaller | 否 |
 | `.venv/` | 本地虚拟环境 | 否 |
 
-发行资产由 `release.yml` 在 `v<APP_VERSION>` 标签上挂到草稿 Release：先跑测试与脚本语法检查，再构建 Windows 可执行文件并校验 `.sha256`，说明从 `CHANGELOG.md` 对应版本段落生成；`workflow_dispatch` 只构建上传 Actions 产物，不创建 Release。`resources/builtin/` 里的 Gunwright Mod Hub 插件与 BepInEx 6 压缩包会随可执行文件打包。清理临时物：删除 `dist/`、`build/`、`*.spec` 和各 `__pycache__/`；删除 `.venv/` 即移除本地虚拟环境。
+发行资产由 `release.yml` 在 `v<APP_VERSION>` 标签上挂到草稿 Release：先跑测试与脚本语法检查，再构建管理器和卸载器两个 Windows 可执行文件并校验各自的 `.sha256`，说明从 `CHANGELOG.md` 对应版本段落生成；`workflow_dispatch` 只构建上传 Actions 产物，不创建 Release。`resources/builtin/` 里的 Gunwright Mod Hub 插件与 BepInEx 6 压缩包会随可执行文件打包。游戏目录会自动从 Steam 库、常见用户目录和磁盘根目录检测，设置页也提供「自动寻找」。清理临时物：删除 `dist/`、`build/`、`*.spec` 和各 `__pycache__/`；删除 `.venv/` 即移除本地虚拟环境。
 
 ## 待完成功能
 
@@ -83,4 +89,3 @@ flowchart TB
 | 项 | 影响范围 |
 |---|---|
 | 日志上传地址为空 | 「上传日志」随错误修复页隐藏，接口固定返回 `log_upload_disabled`，直到把 `web_gui.LOG_UPLOAD_ENDPOINT` 指向自己的 HTTPS 接口。 |
-| 游戏目录没有 Steam 库检测 | 游戏目录只能来自 `GUNWRIGHT_GAME_PATH`、当前工作目录、打包 EXE 所在目录或 `--game-path`。 |

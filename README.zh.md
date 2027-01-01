@@ -2,7 +2,7 @@
 
 **中文** | [English](README.md)
 
-Gunwright 的模组管理器桌面客户端（Windows WebView2，Linux Qt WebView），同时提供 CLI。按 Gunwright（Unity 6000.5.9f1 / IL2CPP / BepInEx 6）定制，原始代码以 AGPL-3.0 授权，版权归原作者。
+Gunwright 的模组管理器桌面客户端（Windows WebView2），同时提供 CLI。基于 [SprocketModManager 0.2.1](https://github.com/furryaxw/SprocketModManager) 修改，适配 Gunwright（Unity 6000.5.9f1 / IL2CPP / BepInEx 6）。修改后的代码以 AGPL-3.0 授权，原项目版权归原作者。
 
 管理器读取一份 Registry（三份 JSON：`packages.json`、`environment.json`、`diagnosis.json`），求解依赖、校验发布者 SHA-256、按安装规则与 PE 元数据判断 DLL 类型，再事务式装到加载器的目录（`{Gunwright}/Mods`、`{Gunwright}/BepInEx/plugins`、`{Gunwright}/BepInEx/patchers`、`{UserData}` 下的存档目录）。
 
@@ -11,15 +11,17 @@ Gunwright 的模组管理器桌面客户端（Windows WebView2，Linux Qt WebVie
 | 项 | 位置 |
 |---|---|
 | 游戏可执行文件 | `GunwrightDemo.exe` |
-| 游戏目录 | 环境变量 `GUNWRIGHT_GAME_PATH`，否则当前工作目录，否则打包 EXE 所在目录 |
-| 游戏版本 | `GunwrightDemo_Data/` 里的 `demo0.2.9` 之类的版本串，归一成 `0.2.9` |
+| 游戏目录 | 设置页保存的目录（支持选择 EXE 或目录，自动归一化）；也可用环境变量 `GUNWRIGHT_GAME_PATH` 或 CLI `--game-path` 指定，设置页提供「自动寻找」 |
+| 游戏版本 | `GunwrightDemo_Data/` 里的 `demo0.2.9` 版本串，以及 `Player.log` 的 `publicVersion`（如 `0.2.1`） |
 | 用户数据目录 `{UserData}` | `%LOCALAPPDATA%` 上一级下的 `LocalLow\DefaultCompany\Gunwright Beta`（蓝图在 `Warbox\PlayerSaves`） |
-| 管理器数据目录 | Windows：`%LOCALAPPDATA%\GunwrightModManager`；Linux：`~/.gunwright-mod-manager` |
+| 管理器数据目录 | `%LOCALAPPDATA%\GunwrightModManager` |
 | 安装记录、DLL 元数据缓存、被覆盖备份 | `<游戏目录>\GunwrightModManager` |
 
 支持 BepInEx（`winhttp.dll` 或 `doorstop_config.ini` 加 `BepInEx/core/BepInEx*.dll`；BepInEx 6 的 `dotnet/` 运行时目录随同识别）与 MelonLoader 两种加载器标识符，目录与能力由已装加载器的 `supply` 表决定。
 
-管理器在 `resources/builtin/` 内置 Gunwright Mod Hub 薄壳插件与 BepInEx 6 加载器；启动或更换游戏目录后，缺失组件会走正常安装管线写入并登记到 `installed.json`。游戏运行中或已受管其他加载器时跳过。
+管理器在 `resources/builtin/` 内置 Gunwright Mod Hub 薄壳插件与 BepInEx 6 加载器；每次启动、保存设置或打开加载器页都会自动检查，缺失或不完整时按正常安装管线重装并登记到 `installed.json`，游戏运行中或已受管其他加载器时跳过。加载器页只提供只读预览与组件版本号，不提供手动下载、安装或卸载。
+
+关于页注明本构建基于 SprocketModManager 0.2.1 修改，并附有本仓库与上游仓库链接。
 
 ## 运行
 
@@ -49,7 +51,8 @@ CLI 全局参数写在子命令前：`--index`、`--index-dir`、`--game-path`�
 
 ## 界面
 
-- 导航只保留已安装、目录、整合包、加载器、下载、设置、关于；翻译与错误修复页面已隐藏（页面仍在，但不显示在导航中）。
+- 导航只保留已安装、下载模组、加载器、设置、关于；整合包、翻译与错误修复页面已隐藏（页面仍在，但不显示在导航中）。
+- 加载器页只读，列出已安装加载器及细版本号（包括 BepInEx 构建号与提交、Doorstop、.NET 与核心 DLL 版本）。
 - 设置页包含开发者服务器区域：GitHub Device Flow 登录、激活 Key 兑换，以及服务器状态与移除操作。
 - 界面使用 Gunwright 蓝图风格：深海军蓝底、浅蓝细网格、双线外框与等宽标签。
 
@@ -62,13 +65,13 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 ```
 
 - 测试：`tests\`，UI 渲染相关用例需要 `PATH` 里有 Node。
-- 打包：`build_exe.ps1` 产出 `dist\GunwrightModManager.exe`（`--onefile --windowed`）。版本号取自 `modman.py` 的 `APP_VERSION`，发版时 tag 必须是 `v<版本>`。
+- 打包：`build_exe.ps1` 产出 `dist\GunwrightModManager.exe` 与 `dist\GunwrightModManagerUninstaller.exe`（`--onefile --windowed`）。版本号取自 `modman.py` 的 `APP_VERSION`，发版时 tag 必须是 `v<版本>`。
 - CI：`.github/workflows/tests.yml` 跑单测并检查客户端脚本语法；`.github/workflows/release.yml` 在 `v*` 标签上（或手动 `workflow_dispatch` 只构建不发布）构建 Windows 产物，校验校验和，再上传到草稿 GitHub Release，说明从 `CHANGELOG.md` 对应版本段落生成。
 - 打包脚本会先检查 `resources\builtin\` 里的内置文件，缺失时直接报错。
 
 ## 卸载
 
-模组、加载器在“已安装”页卸载。程序本体不写注册表、不建快捷方式，删除可执行文件即可；管理器数据目录与 `<游戏目录>\GunwrightModManager` 可按需手动清理。
+程序本体不写注册表、不建快捷方式；可运行同目录的 `GunwrightModManagerUninstaller.exe`，用勾选列表选择要移除的管理器文件、用户数据、游戏内记录、Mod Hub 插件或加载器运行时。也可删除可执行文件，并按需手动清理管理器数据目录与 `<游戏目录>\GunwrightModManager`。
 
 ## 隐私与边界
 
@@ -87,4 +90,4 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 
 ## License
 
-GNU Affero General Public License v3.0（AGPL-3.0），详见 [LICENSE](LICENSE)。原始版权归原作者所有。
+GNU Affero General Public License v3.0（AGPL-3.0），详见 [LICENSE](LICENSE)。原项目版权归原作者所有。

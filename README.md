@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | **English**
 
-Desktop mod manager for Gunwright: a Windows WebView2 client (with a Qt WebView build for Linux) plus a CLI. Adapted to Gunwright (Unity 6000.5.9f1 / IL2CPP / BepInEx 6). The original code is licensed under AGPL-3.0 and copyright stays with its authors.
+Desktop mod manager for Gunwright: a Windows WebView2 client plus a CLI. Modified from [SprocketModManager 0.2.1](https://github.com/furryaxw/SprocketModManager) for Gunwright (Unity 6000.5.9f1 / IL2CPP / BepInEx 6). The modified code is licensed under AGPL-3.0; copyright for the original project stays with its authors.
 
 The manager reads a registry (three JSON documents: `packages.json`, `environment.json`, `diagnosis.json`), resolves dependencies, verifies publisher SHA-256 checksums, classifies DLLs from install rules and PE metadata, and transactionally installs files into loader-owned directories (`{Gunwright}/Mods`, `{Gunwright}/BepInEx/plugins`, `{Gunwright}/BepInEx/patchers`, and save locations under `{UserData}`).
 
@@ -11,15 +11,17 @@ The manager reads a registry (three JSON documents: `packages.json`, `environmen
 | Item | Location |
 |---|---|
 | Game executable | `GunwrightDemo.exe` |
-| Game directory | `GUNWRIGHT_GAME_PATH` env var, else the current working directory, else the directory of the frozen executable |
-| Game version | a `demo0.2.9`-style string inside `GunwrightDemo_Data/`, normalised to `0.2.9` |
+| Game directory | Directory saved in Settings (accepts an EXE or folder and normalises it); can also be set with `GUNWRIGHT_GAME_PATH` or `--game-path`; Settings includes an Auto-find button |
+| Game version | the `demo0.2.9` marker in `GunwrightDemo_Data/`, plus `publicVersion` from `Player.log` (for example `0.2.1`) |
 | User data root `{UserData}` | `LocalLow\DefaultCompany\Gunwright Beta` next to `%LOCALAPPDATA%` (blueprints live under `Warbox\PlayerSaves`) |
-| Manager data directory | Windows: `%LOCALAPPDATA%\GunwrightModManager`; Linux: `~/.gunwright-mod-manager` |
+| Manager data directory | `%LOCALAPPDATA%\GunwrightModManager` |
 | Install records, DLL metadata cache, overwritten-file backups | `<game directory>\GunwrightModManager` |
 
 Both BepInEx (`winhttp.dll` or `doorstop_config.ini` plus `BepInEx/core/BepInEx*.dll`; BepInEx 6's `dotnet/` runtime directory is tracked with it) and MelonLoader identifiers are supported. Directories and capabilities come from the installed loaders' `supply` table.
 
-The manager bundles the Gunwright Mod Hub plugin and BepInEx 6 runtime under `resources/builtin/`. On startup or after changing the game directory it installs missing components through the normal installer and records them in `installed.json`; it skips while the game is running or another loader is already managed.
+The manager bundles the Gunwright Mod Hub plugin and BepInEx 6 runtime under `resources/builtin/`. On every startup, settings save and loader-page refresh it checks for missing or incomplete components and reinstalls them through the normal installer, recording them in `installed.json`; it skips while the game is running or another loader is already managed. The loader page is preview-only and shows detailed component versions instead of offering manual download, install or removal controls.
+
+The About page states that this build is modified from SprocketModManager 0.2.1 and links to both this repository and the upstream repository.
 
 ## Running
 
@@ -49,7 +51,8 @@ The manager log is `<manager data directory>\Latest.log`. Every start rotates th
 
 ## Interface
 
-- Navigation keeps Installed, Catalog, Packs, Loaders, Downloads, Settings, and About; Translations and Diagnosis are hidden (the pages remain in the DOM but are not reachable from the sidebar).
+- Navigation keeps Installed, Download Mods, Loaders, Settings, and About; Packs, Translations and Diagnosis are hidden (the pages remain in the DOM but are not reachable from the sidebar).
+- The loader page is preview-only and lists detailed versions for each installed loader (including the BepInEx build and commit, Doorstop, .NET, and core DLL versions).
 - Settings includes the developer-server section with GitHub Device Flow login, activation-key redemption, and server status/removal controls.
 - The UI uses a Gunwright blueprint theme: deep navy drafting paper, fine cyan grid, double-line frame, and monospaced labels.
 
@@ -62,12 +65,12 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # and the
 ```
 
 - Tests live in `tests\`; UI render tests need `node` on `PATH`.
-- `build_exe.ps1` produces `dist\GunwrightModManager.exe` (`--onefile --windowed`). It requires the bundled files in `resources\builtin\` and packages them into the executable. The version comes from `APP_VERSION` in `modman.py`; release tags must be `v<version>`.
+- `build_exe.ps1` produces `dist\GunwrightModManager.exe` and `dist\GunwrightModManagerUninstaller.exe` (`--onefile --windowed`). It requires the bundled files in `resources\builtin\` and packages them into the executable. The version comes from `APP_VERSION` in `modman.py`; release tags must be `v<version>`.
 - CI: `.github/workflows/tests.yml` runs the test suite and syntax-checks the client scripts. `.github/workflows/release.yml` runs on `v*` tags (or manually with `workflow_dispatch` for non-release builds), builds the Windows artifact, verifies its checksum, and uploads it to a draft GitHub Release with notes seeded from `CHANGELOG.md`.
 
 ## Uninstalling
 
-Remove mods and loaders from the Installed page. The program writes no registry keys and creates no shortcuts; delete the executable to remove it. The manager data directory and `<game directory>\GunwrightModManager` can be deleted by hand if wanted.
+Uninstall mods from the Installed page. The manager writes no registry keys and creates no shortcuts; run `GunwrightModManagerUninstaller.exe` in the same folder to pick which manager files, user data, game records, Mod Hub plugin or loader runtime to remove from a checklist. You can also delete the executable and manually remove the manager data directory and `<game directory>\GunwrightModManager`.
 
 ## Privacy and boundaries
 
@@ -86,4 +89,4 @@ Remove mods and loaders from the Installed page. The program writes no registry 
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE). Original copyright notices remain with their authors.
+GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE). Original copyright notices remain with the authors of SprocketModManager.

@@ -346,9 +346,10 @@ def _extract_member(handle: zipfile.ZipFile, entry: ZipEntry, destination: Path)
 
 
 def _bepinex_installed(game_dir: Path) -> bool:
-    proxy = (game_dir / "winhttp.dll").is_file() or (game_dir / "doorstop_config.ini").is_file()
+    proxy = (game_dir / "winhttp.dll").is_file()
+    doorstop = (game_dir / "doorstop_config.ini").is_file()
     core = game_dir / "BepInEx" / "core"
-    return proxy and core.is_dir() and any(core.glob("BepInEx*.dll"))
+    return proxy and doorstop and core.is_dir() and any(core.glob("BepInEx*.dll"))
 
 
 def _clean_version(text: str | None, fallback: str = "0.0.0") -> str:

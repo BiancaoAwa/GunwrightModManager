@@ -50,6 +50,26 @@ class RunGuiBackendTests(unittest.TestCase):
             webview.settings.__setitem__.assert_not_called()
             self.assertEqual(list(app_dir.iterdir()), [])
 
+    def test_starts_with_a_bundled_component_check(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            app_dir = Path(directory)
+            webview = MagicMock()
+            client_api = MagicMock()
+            client_api.config_store.app_dir = app_dir
+            with (
+                patch.dict(sys.modules, {"webview": webview}),
+                patch("gunwright_mod_manager.presentation.web_gui.ClientApi", return_value=client_api),
+                patch(f"{MODULE}.sys.platform", "win32"),
+            ):
+                run_gui("test", debug=False)
+            client_api.enable_bundled_provisioning.assert_called_once()
+            client_api.provision_bundled_on_startup.assert_called_once()
+            names = [name for name, _args, _kwargs in client_api.mock_calls
+                     if name in {"enable_bundled_provisioning", "provision_bundled_on_startup"}]
+            self.assertEqual(
+                names, ["enable_bundled_provisioning", "provision_bundled_on_startup"]
+            )
+
     def test_linux_runs_on_qt_with_hardware_acceleration(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             app_dir = Path(directory)

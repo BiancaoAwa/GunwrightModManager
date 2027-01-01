@@ -307,6 +307,49 @@ class GameVersionTests(unittest.TestCase):
         self.assertEqual(version.version, "0.2.9")
         self.assertEqual(version.raw, "demo0.2.9")
         self.assertEqual(version.source, "GunwrightDemo_Data/globalgamemanagers")
+        self.assertIn("demo0.2.9", version.versions)
+        self.assertIn("6000.5.9f1", version.versions)
+
+    def test_reads_the_public_version_from_the_player_log(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = game_dir_with_version(root, unity_payload("demo0.2.9"))
+            log = root / "Player.log"
+            log.write_text(
+                "Initialize engine version: 6000.5.9f1\n"
+                "GUNWRIGHT_BUILD_ID publicVersion=0.2.1 internalVersion=demo0.2.9 "
+                "channel=public build=6ed0555becbe4b258e58f3d1a7bb7009 reportFormat=3\n",
+                encoding="utf-8",
+            )
+            with patch(
+                "gunwright_mod_manager.infrastructure.game_version._player_log_candidates",
+                return_value=[log],
+            ):
+                version = read_game_version(game)
+
+        self.assertEqual(version.public_version, "0.2.1")
+        self.assertEqual(version.as_dict()["public_version"], "0.2.1")
+        self.assertIn("public:0.2.1", version.versions)
+
+    def test_reads_all_version_numbers_stored_by_gw(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            game = game_dir_with_version(Path(directory), unity_payload("demo0.2.9"))
+            (game / "Gunwright-package.json").write_text(
+                json.dumps({"format": 1, "version": "demo0.2.9"}),
+                encoding="utf-8",
+            )
+            (game / ".doorstop_version").write_text("4.6.0", encoding="utf-8")
+            (game / "dotnet").mkdir()
+            (game / "dotnet" / ".version").write_text("abc123\n6.0.7\n", encoding="utf-8")
+
+            version = read_game_version(game)
+
+        self.assertEqual(version.state, STATE_OK)
+        self.assertIn("demo0.2.9", version.versions)
+        self.assertIn("6000.5.9f1", version.versions)
+        self.assertIn("4.6.0", version.versions)
+        self.assertIn("6.0.7", version.versions)
+        self.assertEqual(version.versions.count("demo0.2.9"), 1)
 
     def test_reads_a_plain_three_segment_version(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -565,11 +608,12 @@ class EnvironmentApiTests(unittest.TestCase):
         self.assertIn("test.mod", window.scripts[0])
 
     def test_an_unusable_game_path_reports_an_unconfigured_environment(self) -> None:
-        # 配了一个没有 GunwrightDemo.exe 的路径：不能回落到自动探测（本机有游戏，测试要确定性地"没配好"）
+        # 配了一个没有 GunwrightDemo.exe 的路径，且没有自动探测到可用游戏：应报未配置
         with tempfile.TemporaryDirectory() as directory:
             api = self._api(Path(directory), Path(directory) / "missing-game")
             try:
-                result = api.get_environment()
+                with patch("gunwright_mod_manager.infrastructure.config.detect_game_path", return_value=""):
+                    result = api.get_environment()
             finally:
                 self._close(api)
 
@@ -634,8 +678,9 @@ class EnvironmentApiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             api = self._api(Path(directory), Path(directory) / "missing-game")
             try:
-                result = api.get_environment()
-                killed = api.kill_gunwright()
+                with patch("gunwright_mod_manager.infrastructure.config.detect_game_path", return_value=""):
+                    result = api.get_environment()
+                    killed = api.kill_gunwright()
             finally:
                 self._close(api)
 
@@ -725,6 +770,39 @@ class EnvironmentApiTests(unittest.TestCase):
             environment.verdict([{"id": MELONLOADER_CAPABILITY, "version": ">=0.7.0"}]),
             COMPATIBLE,
         )
+
+    def test_an_installed_bundled_loader_is_listed_even_when_the_registry_is_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = game_dir_with_version(root, unity_payload("0.2.53.2"))
+            StateStore(state_file_path(game)).save(
+                {
+                    "packages": {
+                        BEPINEX_ID: {
+                            "name": "BepInEx",
+                            "repository": "BepInEx/BepInEx",
+                            "version": "6.0.0",
+                            "requested": True,
+                            "kind": "modloader",
+                            "files": [],
+                        }
+                    },
+                    "files": {},
+                }
+            )
+            api = self._api(root, game)
+            api.service.registry = Registry([], _loader_table())
+            try:
+                page = api.get_modloaders()
+            finally:
+                self._close(api)
+
+        self.assertTrue(page["ok"], page)
+        self.assertEqual([item["id"] for item in page["modloaders"]], [BEPINEX_ID])
+        item = page["modloaders"][0]
+        self.assertTrue(item["installed"])
+        self.assertTrue(item["local"])
+        self.assertEqual(item["installed_version"], "6.0.0")
 
     def test_nothing_recorded_and_nothing_detected_is_absent_on_both_endpoints(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -1240,10 +1318,9 @@ class EnvironmentUiTests(unittest.TestCase):
         self.assertIn('id="environment-note"', self.html, "原因仍写在左下角这一行")
         self.assertIn(".environment-line.error", css)
 
-    def test_the_install_link_starts_hidden_and_opens_the_loader_page(self) -> None:
-        self.assertIn('id="environment-install-loader"', self.html)
-        self.assertIn('#environment-install-loader', self.javascript)
-        self.assertIn('showPage("modloaders")', self.javascript)
+    def test_the_loader_page_has_no_manual_install_link(self) -> None:
+        self.assertNotIn('id="environment-install-loader"', self.html)
+        self.assertNotIn("#environment-install-loader", self.javascript)
 
     def test_the_client_asks_the_backend_for_the_environment(self) -> None:
         self.assertIn('callApi(\n            "data_request",\n            "environment"', self.javascript)
@@ -1251,12 +1328,12 @@ class EnvironmentUiTests(unittest.TestCase):
         self.assertIn("void refreshEnvironment(true);", self.javascript)
         self.assertIn("function watchEnvironmentData()", self.javascript)
 
-    def test_the_uninstalled_loader_link_is_a_clickable_element(self) -> None:
+    def test_the_uninstalled_loader_has_no_manual_download_link(self) -> None:
         i18n = (CLIENT_UI / "js" / "i18n.js").read_text(encoding="utf-8")
 
-        self.assertIn('data-i18n="installLoaderLink"', self.html)
-        self.assertIn('id="environment-install-loader"', self.html)
-        self.assertEqual(i18n.count("installLoaderLink:"), 2, "zh 与 en 都要有")
+        self.assertNotIn('id="environment-install-loader"', self.html)
+        self.assertIn('modloaderHint: "自动检查并重装加载器', i18n)
+        self.assertNotIn("modloaderHint: \"安装、更新或卸载加载器", i18n)
 
     def test_the_catalog_hides_incompatible_mods_behind_a_memory_only_toggle(self) -> None:
         compatibility = (CLIENT_UI / "js" / "compatibility.js").read_text(encoding="utf-8")
@@ -1364,15 +1441,15 @@ class EnvironmentUiTests(unittest.TestCase):
         self.assertIn("entry.directory", modloaders)
         self.assertIn('modloaderSection("dependencies"', modloaders)
         self.assertIn('modloaderSection("recommendations"', modloaders)
-        self.assertIn('callApi("enqueue_install", [item.id], false, {}, true)', modloaders,
-                      "加载器自成一路：版本由后端解，不进计划页")
-        self.assertIn('callApi("remove_modloader", item.id)', modloaders)
+        self.assertNotIn('callApi("enqueue_install"', modloaders,
+                         "加载器页只预览，不提供手动下载或安装")
+        self.assertNotIn('callApi("remove_modloader"', modloaders,
+                         "加载器页只预览，不提供手动卸载")
+        self.assertNotIn("repositoryAction", modloaders, "不再提供仓库跳转")
         for key in (
             "modloaderSupply",
             "modloaderInstalledVersion",
             "modloaderLatestVersion",
-            "modloaderRemoveMessage",
-            "modloaderInstallMessage",
         ):
             self.assertEqual(i18n.count(f"{key}:"), 2, f"{key} 要有 zh 与 en")
 

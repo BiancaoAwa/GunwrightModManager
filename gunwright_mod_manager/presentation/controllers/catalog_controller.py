@@ -37,7 +37,7 @@ from ...domain.errors import (
 )
 from ...domain.models import RegistryPackage, ReleaseInfo
 from ...domain.semver import Version
-from ...infrastructure.config import effective_game_path, effective_index_url
+from ...infrastructure.config import effective_game_directory, effective_index_url
 from ...infrastructure.desktop import reveal_in_file_manager
 from ...infrastructure.dll_metadata import MELON_KIND_MODS, flush_metadata_cache
 from ...infrastructure.mod_toggle import (
@@ -338,11 +338,8 @@ class CatalogController(ApiController):
         }
 
     def _installed(self, service: ModManagerService | None = None) -> dict[str, dict[str, Any]]:
-        value = effective_game_path(self.config)
-        if not value:
-            return {}
-        path = Path(value).expanduser()
-        if not (path / "GunwrightDemo.exe").is_file():
+        path = effective_game_directory(self.config)
+        if path is None:
             return {}
         target = service or self.service
         return target.installed(path)
@@ -801,12 +798,9 @@ class CatalogController(ApiController):
         }
 
     def _resolved_game_path(self) -> Path:
-        value = effective_game_path(self.config)
-        if not value:
+        game_path = effective_game_directory(self.config)
+        if game_path is None:
             raise ModToggleError("尚未配置有效的 Gunwright 路径")
-        game_path = Path(value).expanduser()
-        if not (game_path / "GunwrightDemo.exe").is_file():
-            raise ModToggleError("Gunwright 路径无效")
         return game_path
 
     def _resolved_game_path_or_none(self) -> Path | None:
@@ -860,11 +854,8 @@ class CatalogController(ApiController):
         return {"mods": mods, "summary": summarize(local)}
 
     def _adopt_existing(self, service: ModManagerService) -> list[dict[str, Any]]:
-        value = effective_game_path(self.config)
-        if not value:
-            return []
-        game_path = Path(value).expanduser()
-        if not (game_path / "GunwrightDemo.exe").is_file():
+        game_path = effective_game_directory(self.config)
+        if game_path is None:
             return []
         if not self._mutation_lock.acquire(blocking=False):
             return []
@@ -896,11 +887,8 @@ class CatalogController(ApiController):
             return any(
                 str(mod.get("kind")) == MELON_KIND_MODS for mod in local.get("mods", ())
             )
-        value = effective_game_path(self.config)
-        if not value:
-            return False
-        game_path = Path(value).expanduser()
-        if not (game_path / "GunwrightDemo.exe").is_file():
+        game_path = effective_game_directory(self.config)
+        if game_path is None:
             return False
         service = self.service
         registry = service.registry if service is not None else None
