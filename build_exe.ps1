@@ -21,7 +21,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed with exit code $LASTEXITCODE" }
     }
 
-    foreach ($BundledFile in @('resources\builtin\GunwrightModHub.dll', 'resources\builtin\BepInExLoader.zip')) {
+    foreach ($BundledFile in @('resources\builtin\GunwrightModAPI.Core.dll', 'resources\builtin\GunwrightModAPI.Contracts.dll', 'resources\builtin\GunwrightModAPI.dll', 'resources\builtin\GunwrightModHub.dll', 'resources\builtin\BepInExLoader.zip')) {
         $BundledPath = Join-Path $ProjectRoot $BundledFile
         if (-not (Test-Path -LiteralPath $BundledPath -PathType Leaf) -or (Get-Item -LiteralPath $BundledPath).Length -eq 0) {
             throw "Missing bundled runtime file: $BundledFile"

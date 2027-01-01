@@ -50,6 +50,9 @@ jobs:
 
       - name: Check bundled runtime files
         run: |
+          test -s resources/builtin/GunwrightModAPI.Core.dll
+          test -s resources/builtin/GunwrightModAPI.Contracts.dll
+          test -s resources/builtin/GunwrightModAPI.dll
           test -s resources/builtin/GunwrightModHub.dll
           test -s resources/builtin/BepInExLoader.zip
 
@@ -91,7 +94,7 @@ jobs:
 
       - name: Check bundled runtime files
         run: |
-          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; assert not missing, 'missing bundled files: ' + ', '.join(missing)"
+          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModAPI.Core.dll','GunwrightModAPI.Contracts.dll','GunwrightModAPI.dll','GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; assert not missing, 'missing bundled files: ' + ', '.join(missing)"
 
       - name: Syntax-check client UI scripts
         run: |
@@ -168,7 +171,7 @@ jobs:
           print()
           print("---")
           print("Windows: Windows 10/11 with Microsoft Edge WebView2 Runtime. Verify with `GunwrightModManager.exe.sha256` and `GunwrightModManagerUninstaller.exe.sha256`.")
-          print("Builds are unsigned. The manager bundles the Gunwright Mod Hub plugin and the BepInEx 6 runtime.")
+          print("Builds are unsigned. The manager bundles the Gunwright Mod API contract plugin, native Gunwright Mod Hub plugin and the BepInEx 6 runtime.")
           PY
 
       - name: Publish draft release assets

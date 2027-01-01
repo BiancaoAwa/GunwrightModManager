@@ -19,7 +19,7 @@ Gunwright 的模组管理器桌面客户端（Windows WebView2），同时提供
 
 支持 BepInEx（`winhttp.dll` 或 `doorstop_config.ini` 加 `BepInEx/core/BepInEx*.dll`；BepInEx 6 的 `dotnet/` 运行时目录随同识别）与 MelonLoader 两种加载器标识符，目录与能力由已装加载器的 `supply` 表决定。
 
-管理器在 `resources/builtin/` 内置 Gunwright Mod Hub 薄壳插件与 BepInEx 6 加载器；每次启动、保存设置或打开加载器页都会自动检查，缺失或不完整时按正常安装管线重装并登记到 `installed.json`，游戏运行中或已受管其他加载器时跳过。加载器页只提供只读预览与组件版本号，不提供手动下载、安装或卸载。
+管理器在 `resources/builtin/` 内置 Gunwright Mod API 程序集（闭源 OWO-GW 内部核心 `GunwrightModAPI.Core.dll`、AGPL-3.0-only 开放接口 `GunwrightModAPI.Contracts.dll`、AGPL-3.0-only 开放外部模块 `GunwrightModAPI.dll`）、Gunwright Mod Hub 原生插件与 BepInEx 6 加载器；Mod API 由独立仓库维护，定义规范化接口与提供者注册表，核心在启动时加载外部模块，其他模组通过接口程序集接入，三者作为同一个编译包随管理器携带；Mod Hub 在游戏内原生实现模组状态查看、管理器启动与看门狗监控，并注册为 API 提供者。每次启动、保存设置或打开加载器页都会自动检查，缺失或不完整时按正常安装管线重装并登记到 `installed.json`，游戏运行中或已受管其他加载器时跳过。加载器页只提供只读预览与组件版本号，不提供手动下载、安装或卸载。
 
 关于页注明本构建基于 SprocketModManager 0.2.1 修改，并附有本仓库与上游仓库链接。
 
@@ -71,7 +71,7 @@ node --check gunwright_mod_manager/presentation/client_ui/js/main.js   # 其余�
 
 ## 卸载
 
-程序本体不写注册表、不建快捷方式；可运行同目录的 `GunwrightModManagerUninstaller.exe`，用勾选列表选择要移除的管理器文件、用户数据、游戏内记录、Mod Hub 插件或加载器运行时。也可删除可执行文件，并按需手动清理管理器数据目录与 `<游戏目录>\GunwrightModManager`。
+程序本体不写注册表、不建快捷方式；可运行同目录的 `GunwrightModManagerUninstaller.exe`，用勾选列表选择要移除的管理器文件、用户数据、游戏内记录、Mod API / Mod Hub 插件或加载器运行时。也可删除可执行文件，并按需手动清理管理器数据目录与 `<游戏目录>\GunwrightModManager`。
 
 ## 隐私与边界
 
