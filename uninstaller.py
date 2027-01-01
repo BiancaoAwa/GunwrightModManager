@@ -48,7 +48,7 @@ ITEM_DEFINITIONS: tuple[tuple[str, str, str, bool], ...] = (
     (
         "modhub",
         "游戏目录中的 Gunwright Mod API 与 Mod Hub 插件",
-        "BepInEx\\plugins\\GunwrightModAPI.dll、GunwrightModAPI.Core.dll、GunwrightModHub.dll（及其禁用文件）",
+        "BepInEx\\plugins\\GunwrightModAPI.dll、GunwrightModAPI.Core.dll、GunwrightModAPI.Contracts.dll、GunwrightModHub.dll（及其禁用文件）",
         False,
     ),
     (
@@ -182,7 +182,12 @@ def build_plan(
             directories.append(str(game_dir / "GunwrightModManager"))
         if "modhub" in chosen:
             plugin_dir = game_dir / "BepInEx" / "plugins"
-            for name in ("GunwrightModAPI.Core.dll", "GunwrightModAPI.dll", "GunwrightModHub.dll"):
+            for name in (
+                "GunwrightModAPI.Core.dll",
+                "GunwrightModAPI.Contracts.dll",
+                "GunwrightModAPI.dll",
+                "GunwrightModHub.dll",
+            ):
                 files.extend([
                     str(plugin_dir / name),
                     str(plugin_dir / f"{name}.disable"),

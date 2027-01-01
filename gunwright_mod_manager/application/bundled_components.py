@@ -1,10 +1,11 @@
 """Built-in components shipped with GunwrightModManager.
 
 The manager carries the BepInEx runtime, the standalone Gunwright Mod API
-assembly pair (the closed-source OWO-GW core host and its AGPL-3.0-only contract
-module) and the native Gunwright Mod Hub plugin.  The Mod API is developed in
-its own repository with normalized interfaces, a provider registry and a
-runtime module host; both compiled assemblies are bundled here as one package.
+assemblies (the closed-source OWO-GW internal core host, the AGPL-3.0-only
+interface assembly and the AGPL-3.0-only external API module) and the native
+Gunwright Mod Hub plugin.  The Mod API is developed in its own repository with
+normalized interfaces, a provider registry and an external module loaded by the
+core; the three compiled assemblies are bundled here as one package.
 On GUI startup (and after the game directory changes) missing components are
 written through the regular installer so they show up in ``installed.json``
 like any other managed package.
@@ -47,10 +48,12 @@ LOGGER = logging.getLogger(__name__)
 MODHUB_DLL_NAME = "GunwrightModHub.dll"
 MODAPI_DLL_NAME = "GunwrightModAPI.dll"
 MODAPI_CORE_DLL_NAME = "GunwrightModAPI.Core.dll"
+MODAPI_CONTRACTS_DLL_NAME = "GunwrightModAPI.Contracts.dll"
 BEPINEX_ARCHIVE_NAME = "BepInExLoader.zip"
 MODHUB_TARGET = "BepInEx/plugins/GunwrightModHub.dll"
 MODAPI_TARGET = "BepInEx/plugins/GunwrightModAPI.dll"
 MODAPI_CORE_TARGET = "BepInEx/plugins/GunwrightModAPI.Core.dll"
+MODAPI_CONTRACTS_TARGET = "BepInEx/plugins/GunwrightModAPI.Contracts.dll"
 MODHUB_FALLBACK_ID = "local.gunwright.modhub"
 MODHUB_FALLBACK_NAME = "Gunwright Mod Hub"
 MODHUB_FALLBACK_VERSION = "0.1.0"
@@ -80,6 +83,7 @@ BUNDLED_PLUGINS: tuple[BundledPlugin, ...] = (
         dll_name=MODAPI_CORE_DLL_NAME,
         files=(
             BundledFile(MODAPI_CORE_DLL_NAME, MODAPI_CORE_TARGET),
+            BundledFile(MODAPI_CONTRACTS_DLL_NAME, MODAPI_CONTRACTS_TARGET),
             BundledFile(MODAPI_DLL_NAME, MODAPI_TARGET),
         ),
         fallback_id=MODAPI_FALLBACK_ID,
@@ -270,10 +274,11 @@ def ensure_bundled_components(
 ) -> BundledProvisionResult:
     """Install missing or incomplete bundled components and repair broken installs.
 
-    The bundled BepInEx runtime, Gunwright Mod API assembly pair (closed OWO-GW
-    core host plus AGPL contract module) and Gunwright Mod Hub plugin are
-    checked and rewrites happen through the regular installer so they show up
-    in ``installed.json`` like any other managed package.  If anything needs
+    The bundled BepInEx runtime, Gunwright Mod API assemblies (closed OWO-GW
+    internal core, AGPL interface assembly and AGPL external module) and
+    Gunwright Mod Hub plugin are checked and rewrites happen through the
+    regular installer so they show up in ``installed.json`` like any other
+    managed package.  If anything needs
     writing while the game is running, provisioning is skipped instead of
     interrupting the game.
     """

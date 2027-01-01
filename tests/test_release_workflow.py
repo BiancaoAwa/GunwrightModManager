@@ -62,6 +62,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 text = self._read(relative)
                 self.assertIn("GunwrightModAPI.dll", text)
                 self.assertIn("GunwrightModAPI.Core.dll", text)
+                self.assertIn("GunwrightModAPI.Contracts.dll", text)
                 self.assertIn("GunwrightModHub.dll", text)
                 self.assertIn("BepInExLoader.zip", text)
 
