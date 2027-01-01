@@ -39,9 +39,9 @@
                 <span class="nav-index">01</span><span data-i18n="installed">已安装</span>
             </button>
             <button class="nav-item" type="button" data-page-target="catalog">
-                <span class="nav-index">02</span><span data-i18n="catalog">模组目录</span>
+                <span class="nav-index">02</span><span data-i18n="catalog">下载模组</span>
             </button>
-            <button class="nav-item" type="button" data-page-target="packs">
+            <button class="nav-item" type="button" data-page-target="packs" hidden>
                 <span class="nav-index">03</span><span data-i18n="packs">整合包</span>
             </button>
             <button class="nav-item" type="button" data-page-target="modloaders">
@@ -70,9 +70,6 @@
             <div class="environment" id="environment">
                 <div class="environment-line" id="environment-gunwright">Gunwright -</div>
                 <div class="environment-loaders" id="environment-loaders"></div>
-                <button class="environment-install" id="environment-install-loader"
-                        type="button" data-i18n="installLoaderLink" hidden>安装加载器
-                </button>
                 <div class="environment-line environment-note" id="environment-note" hidden></div>
             </div>
             <label class="language-control">
@@ -106,7 +103,7 @@
             <div class="list-toolbar">
                 <span id="installed-count">0</span>
                 <!-- 行上的两种点击都不是自明的：说清双击去哪儿、右键做什么。 -->
-                <span class="list-hint" data-i18n="installedRowHint">双击打开模组目录 · 右键多选</span>
+                <span class="list-hint" data-i18n="installedRowHint">双击打开下载模组 · 右键多选</span>
                 <button class="secondary-button import-zip-button" id="import-zip" type="button"
                         data-i18n="importZip">导入 ZIP</button>
                 <div class="filter-chips" role="group" data-i18n-aria="installedFilter">
@@ -275,8 +272,9 @@
         <section class="page" id="page-modloaders" data-page="modloaders" hidden>
             <div class="list-toolbar">
                 <span id="modloader-count">0</span>
-                <!-- 「提供」那一块是这个页面存在的理由：说清每种可安装类型装到哪里。 -->
-                <span class="list-hint" data-i18n="modloaderHint">安装、更新或卸载加载器 · 每项的「提供」列出可安装类型与安装位置</span>
+                <span class="list-hint" id="modloader-gw-versions" hidden></span>
+                <!-- 加载器只做只读预览：检查与重装由管理器自动完成。 -->
+                <span class="list-hint" data-i18n="modloaderHint">自动检查并重装加载器 · 每项的「提供」列出可安装类型与安装位置</span>
             </div>
             <section class="modloader-list" id="modloader-list" aria-live="polite"></section>
         </section>
@@ -348,6 +346,8 @@
                     <label class="field-label" for="game-path" data-i18n="gamePath">Gunwright 路径</label>
                     <div class="field-command">
                         <input id="game-path" name="game_path" type="text" autocomplete="off"/>
+                        <button class="secondary-button" id="detect-game-path" type="button" data-i18n="autoDetect">自动寻找
+                        </button>
                         <button class="secondary-button" id="browse-game-path" type="button" data-i18n="browse">浏览
                         </button>
                     </div>
@@ -461,11 +461,18 @@
                         <dt data-i18n="registrySection">注册表</dt>
                         <dd id="about-registry">—</dd>
                     </div>
+                    <div>
+                        <dt data-i18n="buildBasis">构建基础</dt>
+                        <dd data-i18n="buildBasisValue">基于 SprocketModManager 0.2.1 修改</dd>
+                    </div>
                 </dl>
                 <div class="about-actions">
                     <button class="primary-button" id="manager-update" type="button" data-i18n="checkUpdate">检查更新
                     </button>
                     <button class="secondary-button" id="open-repository" type="button">GitHub</button>
+                    <button class="secondary-button" id="open-upstream-repository" type="button"
+                            data-i18n="openUpstreamRepository">上游仓库（SprocketModManager）
+                    </button>
                     <button class="secondary-button" id="open-registry" type="button"
                             data-i18n="openRegistry">打开注册表
                     </button>

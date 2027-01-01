@@ -600,7 +600,7 @@ function installedItems() {
         byPackage.get(id).push(mod);
     }
     const rows = (state.installed || [])
-        .filter((record) => String(record.kind || "") !== MODLOADER_KIND)
+        .filter((record) => ![MODLOADER_KIND, PACK_KIND].includes(String(record.kind || "")))
         .map((record) => installedPackageRow(record, byPackage.get(String(record.id)) || []));
     for (const mod of scanned) {
         if (!mod.installed_package_id) rows.push(mod);
@@ -1509,6 +1509,10 @@ async function importZipFromDialog() {
     if (!path) return;
     const previewResult = await callApi("preview_local_zip", path);
     if (!previewResult.ok) {
+        if (previewResult.code === "game_path_required") {
+            showMessage(tr("gamePathRequired"), tr("operationFailed"), () => showPage("settings"));
+            return;
+        }
         resultError(previewResult);
         return;
     }
@@ -1524,6 +1528,10 @@ async function importZipFromDialog() {
     try {
         const result = await callApi("import_local_zip", path);
         if (!result.ok) {
+            if (result.code === "game_path_required") {
+                showMessage(tr("gamePathRequired"), tr("operationFailed"), () => showPage("settings"));
+                return;
+            }
             resultError(result);
             return;
         }

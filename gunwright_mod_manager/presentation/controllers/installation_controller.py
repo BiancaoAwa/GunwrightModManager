@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 from typing import Any, Callable, Iterable, cast
 
@@ -17,7 +18,8 @@ from ...domain.errors import ModManagerError
 from ...domain.models import RegistryPackage, ResolutionPlan
 from ...domain.registry import Registry
 from ...domain.semver import Version
-from ...infrastructure.config import effective_game_path
+from ...infrastructure.config import effective_game_directory
+from ...infrastructure.dll_metadata import read_dll_metadata
 from ...utilities.processes import gunwright_is_running, terminate_gunwright
 
 LOGGER = logging.getLogger(__name__)
@@ -25,9 +27,8 @@ LOGGER = logging.getLogger(__name__)
 
 class InstallationController(ApiController):
     def _valid_game_path(self) -> Path:
-        value = effective_game_path(self.config)
-        path = Path(value).expanduser() if value else None
-        if path is None or not (path / "GunwrightDemo.exe").is_file():
+        path = effective_game_directory(self.config)
+        if path is None:
             raise GamePathRequiredError("valid Gunwright game path is required")
         return path
 
@@ -178,7 +179,7 @@ class InstallationController(ApiController):
             wanted = set(package_ids) if package_ids is not None else None
             records = service.installed(game_path) if game_path is not None else {}
             return [
-                self._local_modloader_item(package_id, record)
+                self._local_modloader_item(package_id, record, game_path)
                 for package_id, record in records.items()
                 if str(record.get("kind") or "") == "modloader"
                 and (wanted is None or package_id in wanted)
@@ -187,7 +188,7 @@ class InstallationController(ApiController):
         status = service.modloader_status(game_path)
         installed = service.installed(game_path) if game_path is not None else {}
         environment = service.environment or self._current_environment()
-        return [
+        items = [
             self._modloader_item(
                 service,
                 package,
@@ -198,19 +199,108 @@ class InstallationController(ApiController):
             for package in registry.modloaders()
             if wanted is None or package.id in wanted
         ]
+        # 注册表里还没有对应条目（例如内置 BepInEx 在空注册表下运行）时，
+        # 本机已安装的加载器仍要在只读预览页里列出来，不能显示成 0 个加载器。
+        known = {item["id"] for item in items}
+        for package_id, record in installed.items():
+            if package_id in known or str(record.get("kind") or "") != "modloader":
+                continue
+            if wanted is not None and package_id not in wanted:
+                continue
+            items.append(self._local_modloader_item(package_id, record, game_path))
+        return items
 
-    def _local_modloader_item(self, package_id: str, record: dict[str, Any]) -> dict[str, Any]:
+    @staticmethod
+    def _bepinex_detail_versions(game_path: Path | None) -> list[dict[str, str]]:
+        """列出 BepInEx 运行时各子组件的细版本号（Doorstop、.NET、核心 DLL）。"""
+        if game_path is None:
+            return []
+        details: list[dict[str, str]] = []
+        try:
+            raw = (game_path / ".doorstop_version").read_text(encoding="utf-8", errors="ignore").strip()
+        except OSError:
+            raw = ""
+        if raw:
+            details.append({"name": "Doorstop", "version": raw})
+        try:
+            lines = (game_path / "dotnet" / ".version").read_text(
+                encoding="utf-8", errors="ignore"
+            ).splitlines()
+        except OSError:
+            lines = []
+        dotnet_version = ""
+        for line in lines:
+            text = line.strip()
+            if text and re.match(r"^\d+(?:\.\d+){1,3}$", text):
+                dotnet_version = text
+            elif text and re.fullmatch(r"[0-9a-f]{40}", text):
+                details.append({"name": ".NET commit", "version": text})
+        if dotnet_version:
+            details.append({"name": ".NET", "version": dotnet_version})
+        core = game_path / "BepInEx" / "core"
+        core_dll = core / "BepInEx.Core.dll"
+        if core_dll.is_file():
+            product = InstallationController._pe_product_version(core_dll)
+            if product:
+                details.insert(0, {"name": "BepInEx", "version": product})
+        for filename in (
+            "BepInEx.Core.dll",
+            "BepInEx.Preloader.Core.dll",
+            "BepInEx.Unity.Common.dll",
+            "BepInEx.Unity.IL2CPP.dll",
+        ):
+            path = core / filename
+            if not path.is_file():
+                continue
+            try:
+                metadata = read_dll_metadata(path)
+            except Exception:  # noqa: BLE001 - 读不到元数据不阻止其余详情
+                continue
+            version = metadata.file_version or metadata.assembly_version
+            if version:
+                details.append({"name": path.stem, "version": version})
+        return details
+
+    @staticmethod
+    def _pe_product_version(path: Path) -> str | None:
+        """从 PE 版本资源里读取 ProductVersion，例如 `6.0.0-be.794+<commit>`。"""
+        try:
+            data = path.read_bytes()
+        except OSError:
+            return None
+        key = "ProductVersion".encode("utf-16le")
+        index = data.find(key)
+        if index < 0:
+            return None
+        start = index + len(key)
+        if data[start:start + 2] != b"\x00\x00":
+            return None
+        start += 2
+        value = data[start:start + 512].decode("utf-16le", errors="ignore").split("\x00", 1)[0]
+        value = value.strip()
+        if re.match(r"^\d+\.\d+\.\d+[0-9A-Za-z.+-]*$", value):
+            return value
+        return None
+
+    def _local_modloader_item(
+            self,
+            package_id: str,
+            record: dict[str, Any],
+            game_path: Path | None = None,
+    ) -> dict[str, Any]:
         """没配索引时，已安装到本机的基础加载器也要以实际记录出现在加载器页。"""
         name = str(record.get("name") or package_id)
         version = str(record.get("version") or "")
         files = [item for item in (record.get("files") or ()) if isinstance(item, str)]
         supply: list[dict[str, str]] = []
+        detailed_versions: list[dict[str, str]] = []
         if package_id == local_import.BEPINEX_LOADER_ID:
             supply = [
                 {"type": "bepinex:core", "directory": "{Gunwright}/BepInEx/core"},
                 {"type": "bepinex:plugin", "directory": "{Gunwright}/BepInEx/plugins"},
                 {"type": "bepinex:patchers", "directory": "{Gunwright}/BepInEx/patchers"},
             ]
+            detailed_versions = self._bepinex_detail_versions(game_path)
         return {
             "id": package_id,
             "name": name,
@@ -230,6 +320,7 @@ class InstallationController(ApiController):
             "companions": [],
             "recommendations": [],
             "files": len(files),
+            "detailed_versions": detailed_versions,
             "local": True,
         }
 

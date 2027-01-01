@@ -30,6 +30,7 @@ flowchart TB
     docs["docs/<br/>architecture.*, Flow.*, log-upload-design.*"]
     wf[".github/workflows/<br/>tests.yml, release.yml"]
     build["build_exe.ps1, build_exe.bat"]
+    uninstaller["uninstaller.py<br/>standalone uninstaller entry"]
     entry --> pres
     pres --> ctrl
     pres --> ui
@@ -41,21 +42,25 @@ flowchart TB
     utl --> core
     inf --> utl
     build --> entry
+    build --> uninstaller
     tests --> PKG
     tests --> core
   end
   subgraph ART["Build artifacts and temporary files (not committed)"]
     exe["dist/GunwrightModManager.exe<br/>PyInstaller one-file, windowed"]
+    unexe["dist/GunwrightModManagerUninstaller.exe<br/>standalone uninstaller"]
+    sha["dist/*.exe.sha256<br/>release checksums"]
     vf["dist/file_version_info.txt<br/>generated Windows version resource"]
     pyc["__pycache__/, *.pyc"]
     venv[".venv/"]
     spec["*.spec"]
   end
-  subgraph TODO["TODO"]
+  subgraph TODO["Known limits"]
     t2["Log upload endpoint is empty and its entry is hidden with Diagnosis;<br/>upload still returns log_upload_disabled"]
-    t3["Game directory has no Steam auto-detection;<br/>set GUNWRIGHT_GAME_PATH or --game-path"]
   end
   build --> exe
+  build --> unexe
+  build --> sha
   build --> vf
   entry --> pyc
   req --> venv
@@ -69,12 +74,13 @@ The source tree above is the complete top level; every node was taken from the r
 | Output | Produced by | Committed |
 |---|---|---|
 | `dist/GunwrightModManager.exe` | `build_exe.ps1` (PyInstaller `--onefile --windowed`, name `GunwrightModManager`) | no (`dist/` is ignored) |
-| `dist/GunwrightModManager.exe.sha256` | `release.yml` | no |
+| `dist/GunwrightModManagerUninstaller.exe` | `build_exe.ps1` (standalone uninstaller) | no |
+| `dist/GunwrightModManager.exe.sha256`, `dist/GunwrightModManagerUninstaller.exe.sha256` | `build_exe.ps1` / `release.yml` | no |
 | `dist/file_version_info.txt` | `build_exe.ps1`, generated from `APP_VERSION` | no |
 | `__pycache__/`, `*.pyc`, `*.spec` | Python imports and PyInstaller | no |
 | `.venv/` | local virtual environment | no |
 
-Release assets are attached to `v<APP_VERSION>` tags by `release.yml`: it runs tests and script syntax checks first, builds the Windows executable, verifies the `.sha256` file, and uploads it to a draft GitHub Release whose notes are seeded from the matching `CHANGELOG.md` section. `workflow_dispatch` builds artifacts only and does not create a release. The Gunwright Mod Hub plugin and BepInEx 6 archive in `resources/builtin/` are packaged into the executable. Clean temporary output by deleting `dist/`, `build/`, `*.spec`, and `__pycache__/` directories; delete `.venv/` to drop the local environment.
+Release assets are attached to `v<APP_VERSION>` tags by `release.yml`: it runs tests and script syntax checks first, builds the Windows manager and uninstaller executables, verifies their `.sha256` files, and uploads them to a draft GitHub Release whose notes are seeded from the matching `CHANGELOG.md` section. `workflow_dispatch` builds artifacts only and does not create a release. The Gunwright Mod Hub plugin and BepInEx 6 archive in `resources/builtin/` are packaged into the executable. The game directory is auto-detected from Steam libraries, common user folders and drive roots, and Settings also offers an Auto-find button. Clean temporary output by deleting `dist/`, `build/`, `*.spec`, and `__pycache__/` directories; delete `.venv/` to drop the local environment.
 
 ## Open work
 
@@ -83,4 +89,3 @@ The code contains no `TODO` or `KNOWN` markers; the gaps below are the known gap
 | Item | Impact |
 |---|---|
 | Log upload endpoint is empty | "Upload log" is hidden with the Diagnosis page and the API always returns `log_upload_disabled` until `web_gui.LOG_UPLOAD_ENDPOINT` is pointed at a user-owned HTTPS endpoint. |
-| No Steam library detection for the game path | The game directory must come from `GUNWRIGHT_GAME_PATH`, the working directory, the executable's directory, or `--game-path`. |

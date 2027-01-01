@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .defaults import DEFAULT_INDEX_URL, default_app_dir
-from .game_locator import detect_game_path
+from .game_locator import detect_game_path, is_game_directory, resolve_game_directory
 from ..utilities.ui_values import DEFAULT_TEXT_SCALE, normalize_text_scale
 from ..utilities.urls import normalize_github_proxy_url, normalize_proxy_url
 
@@ -55,6 +55,23 @@ def _configured_text(config: dict[str, Any], key: str) -> str:
 
 def effective_game_path(config: dict[str, Any]) -> str:
     return _configured_text(config, "game_path") or detect_game_path()
+
+
+def effective_game_directory(config: dict[str, Any]) -> Path | None:
+    """Return the resolved game directory when the configured path is usable.
+
+    If the saved path is missing or invalid, try to auto-detect a Gunwright
+    installation (Steam libraries, common user folders, nearby directories).
+    """
+    value = _configured_text(config, "game_path")
+    if value:
+        resolved = resolve_game_directory(value)
+        if resolved and is_game_directory(resolved):
+            return Path(resolved)
+    detected = detect_game_path()
+    if detected and is_game_directory(detected):
+        return Path(detected)
+    return None
 
 
 def effective_index_url(config: dict[str, Any]) -> str:

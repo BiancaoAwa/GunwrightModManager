@@ -28,6 +28,7 @@ from ..domain.models import (
 )
 from ..domain.semver import Version
 from ..infrastructure.dll_metadata import read_dll_metadata
+from ..infrastructure.game_locator import is_game_directory
 from ..infrastructure.manager_paths import manager_path_file
 from ..utilities.checksums import sha256_file
 from ..utilities.processes import gunwright_is_running
@@ -200,13 +201,16 @@ def ensure_bundled_components(
         *,
         resources_dir: str | Path | None = None,
 ) -> BundledProvisionResult:
-    """Install missing bundled BepInEx runtime and Gunwright Mod Hub plugin.
+    """Install missing or incomplete bundled components and repair broken installs.
 
-    Existing installs are left untouched.  If anything needs writing while the
-    game is running, provisioning is skipped instead of interrupting the game.
+    The bundled BepInEx runtime and Gunwright Mod Hub plugin are checked and
+    rewrites happen through the regular installer so they show up in
+    ``installed.json`` like any other managed package.  If anything needs
+    writing while the game is running, provisioning is skipped instead of
+    interrupting the game.
     """
     root = Path(game_dir).expanduser()
-    if not root.is_dir() or not (root / "GunwrightDemo.exe").is_file():
+    if not root.is_dir() or not is_game_directory(root):
         return BundledProvisionResult(skipped="game_not_found")
     record_manager_entry(root)
 

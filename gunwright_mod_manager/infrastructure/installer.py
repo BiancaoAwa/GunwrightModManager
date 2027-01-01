@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Iterable, Mapping
 
 from .file_transaction import FileTransaction
+from .game_locator import is_game_directory
 from .known_folders import user_data_directory
 from .loader_archive import (
     archive_location,
@@ -232,7 +233,7 @@ class Installer:
     @staticmethod
     def validate_game_dir(game_dir: Path) -> Path:
         resolved = game_dir.expanduser().resolve()
-        if not resolved.is_dir() or not (resolved / "GunwrightDemo.exe").is_file():
+        if not resolved.is_dir() or not is_game_directory(resolved):
             raise InstallError(f"not a Gunwright game directory: {resolved}")
         return resolved
 

@@ -69,6 +69,21 @@ class BundledComponentsTests(unittest.TestCase):
             self.assertFalse(second.mod_installed)
             self.assertEqual(second.skipped, "up_to_date")
 
+    def test_reinstalls_incomplete_loader_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = self._game(root)
+            service = ModManagerService(root / "app")
+            ensure_bundled_components(service, game)
+            doorstop = game / "doorstop_config.ini"
+            doorstop.unlink()
+
+            result = ensure_bundled_components(service, game)
+
+            self.assertTrue(result.loader_installed)
+            self.assertTrue(doorstop.is_file())
+            self.assertEqual(result.skipped, "")
+
     def test_respects_disabled_modhub(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -135,13 +135,6 @@ function renderModloaders() {
     for (const item of items) container.append(renderModloaderCard(item));
 }
 
-/** 主按钮该做什么：没装就装，装了有新版就更新，否则重装。 */
-function modloaderActionKind(item) {
-    if (!item.installed) return "install";
-    if (item.update_available) return "update";
-    return "reinstall";
-}
-
 /** 状态芯片：不兼容优先于其它状态，它决定「装了也跑不起来」这件事能不能被看见。 */
 function modloaderChip(item) {
     if (item.compatible === VERDICT_INCOMPATIBLE) {
@@ -153,6 +146,9 @@ function modloaderChip(item) {
 }
 
 function modloaderVersionsText(item) {
+    if (item.local && item.installed) {
+        return tr("modloaderInstalledVersion", {version: item.installed_version || tr("versionUnknown")});
+    }
     const latest = tr("modloaderLatestVersion", {latest: item.latest_version || tr("versionUnknown")});
     if (!item.installed) return latest;
     return [
@@ -230,40 +226,8 @@ function renderModloaderCard(item) {
         summary.append(files);
     }
 
-    const actions = document.createElement("div");
-    actions.className = "modloader-actions";
-    if (item.page_url) {
-        const page = document.createElement("button");
-        page.className = "secondary-button";
-        page.type = "button";
-        page.textContent = tr("repositoryAction");
-        page.addEventListener("click", () => void openUrl(item.page_url));
-        actions.append(page);
-    }
-
-    const busy = queueActive() || state.modloadersLoading;
-    if (!item.local) {
-        const kind = modloaderActionKind(item);
-        const primary = document.createElement("button");
-        primary.className = "primary-button";
-        primary.type = "button";
-        primary.textContent = tr(kind === "update" ? "update" : kind === "reinstall" ? "reinstall" : "install");
-        primary.disabled = busy;
-        primary.addEventListener("click", () => void installLoader(item));
-        actions.append(primary);
-    }
-
-    if (item.installed) {
-        const remove = document.createElement("button");
-        remove.className = "danger-button";
-        remove.type = "button";
-        remove.textContent = tr("remove");
-        remove.disabled = busy;
-        remove.addEventListener("click", () => void removeLoader(item));
-        actions.append(remove);
-    }
-
-    header.append(summary, actions);
+    // 加载器由管理器在启动、保存设置或打开本页时自动检查并重装；这里只保留预览。
+    header.append(summary);
 
     const sections = document.createElement("div");
     sections.className = "detail-sections modloader-sections";
@@ -283,70 +247,12 @@ function renderModloaderCard(item) {
     const supply = modloaderSection("modloaderSupply", (item.supply || []).map((entry) =>
         dependencyLine(entry.type, entry.directory)));
 
-    card.append(header, sections, supply);
+    const detailed = modloaderSection("componentVersions",
+        (item.detailed_versions || []).map((entry) =>
+            dependencyLine(entry.name, entry.version)));
+
+    card.append(header, sections, detailed, supply);
     return card;
-}
-
-/** 主按钮：加载器自成一路 —— 互斥与游戏版本兼容在加载器页上说清，版本也由后端解，不进计划页。 */
-async function installLoader(item) {
-    if (queueActive() || state.modloadersLoading) return false;
-    const name = localized(item.display_name, item.name || item.id);
-    const confirmed = await showModal({
-        kicker: tr("modRuntime"),
-        title: tr("confirmInstall"),
-        body: tr("modloaderInstallMessage", {name}),
-        confirmText: tr("install"),
-    });
-    if (!confirmed) return false;
-    const result = await callApi("enqueue_install", [item.id], false, {}, true);
-    if (!result.ok) {
-        resultError(result);
-        return false;
-    }
-    toast(tr("queued", {count: result.count}));
-    await pollQueue(true);
-    await showPage("downloads");
-    return true;
-}
-
-async function removeLoader(item) {
-    if (queueActive() || state.modloadersLoading) return;
-    const name = localized(item.display_name, item.name || item.id);
-    const confirmed = await showModal({
-        kicker: tr("modRuntime"),
-        title: tr("confirmRemove"),
-        body: tr("modloaderRemoveMessage", {name}),
-        confirmText: tr("remove"),
-        destructive: true,
-    });
-    if (!confirmed) return;
-    state.modloadersLoading = true;
-    renderModloaders();
-    renderEnvironment();
-    let removed = false;
-    try {
-        const result = await callApi("remove_modloader", item.id);
-        if (!result.ok) {
-            resultError(result);
-            return;
-        }
-        // 卸载是逐条做的：没搬走的条目原样留在游戏目录里，逐条说明为什么，不要只报「已卸载」。
-        const message = tr("modloaderRemoved", {name});
-        toast(result.warnings?.length ? `${message} | ${result.warnings.join("; ")}` : message);
-        setStatus("", "ready");
-        removed = true;
-    } catch (error) {
-        resultError({message: String(error)});
-    } finally {
-        state.modloadersLoading = false;
-        if (removed) {
-            await refreshModloaders();
-            await refreshEnvironment(true);
-        } else {
-            renderModloaders();
-            renderEnvironment();
-        }
-    }
 }
 
 /** 让数据层刷一次环境读数：命令只回 ack，读数经推送回来（怎么画在 `business.js` 里）。 */
@@ -386,9 +292,8 @@ function environmentKey(environment) {
 function renderEnvironment() {
     const gunwright = $("#environment-gunwright");
     const loaders = $("#environment-loaders");
-    const install = $("#environment-install-loader");
     const note = $("#environment-note");
-    if (!gunwright || !loaders || !install || !note) return;
+    if (!gunwright || !loaders || !note) return;
 
     const environment = state.environment;
     const gunwrightInfo = environment?.gunwright || {};
@@ -402,22 +307,32 @@ function renderEnvironment() {
     const gunwrightText = gunwrightInfo.state === "legacy"
         ? (gunwrightInfo.raw || "-")
         : gunwrightInfo.state === "ok" ? (gunwrightInfo.version || "-") : "-";
-    gunwright.textContent = `Gunwright ${gunwrightText}`;
+    const publicText = gunwrightInfo.public_version ? ` · Public ${gunwrightInfo.public_version}` : "";
+    gunwright.textContent = `Gunwright ${gunwrightText}${publicText}`;
 
     loaders.replaceChildren();
-    let installedCount = 0;
     for (const loaderId of Object.keys(environment?.loaders || {}).sort()) {
         const info = environment.loaders[loaderId] || {};
         if (!info.installed) continue;
-        installedCount += 1;
         const line = document.createElement("div");
         line.className = "environment-line ready";
         line.textContent = `${loaderLabel(loaderId)} ${info.version || tr("versionUnknown")}`;
         loaders.append(line);
     }
-    install.hidden = !environment || installedCount > 0 || gunwrightInfo.state === "unconfigured";
-    install.disabled = queueActive() || state.modloadersLoading;
 
+    // 加载器页的只读预览要显示 GW 存下来的全部版本号（游戏版本、包清单版本、Unity 版本等）。
+    const gwVersions = $("#modloader-gw-versions");
+    if (gwVersions) {
+        const versions = environment?.gunwright?.versions || [];
+        const publicVersion = environment?.gunwright?.public_version || "";
+        gwVersions.hidden = !versions.length && !publicVersion;
+        const parts = publicVersion
+            ? [`Public ${publicVersion}`, ...versions.filter((item) => item !== `public:${publicVersion}`)]
+            : versions;
+        gwVersions.textContent = parts.length
+            ? tr("modloaderGwVersions", {versions: parts.join(" · ")})
+            : "";
+    }
     note.hidden = !problem && !issues;
     note.className = "environment-line environment-note error";
     note.textContent = issues || problem;

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from typing import Any
 
 from .base import ApiController
 from ..api_constants import (
     MANAGER_REPOSITORY_URL,
     REGISTRY_WEBSITE_URL,
+    UPSTREAM_REPOSITORY_URL,
 )
 from ...application.data_hub import (
     KEY_CATALOG,
@@ -24,6 +24,7 @@ from ...infrastructure.config import (
     effective_game_path,
     effective_index_url,
 )
+from ...infrastructure.game_locator import resolve_game_directory
 from ...utilities.ui_values import normalize_text_scale
 from ...utilities.urls import normalize_github_proxy_url, normalize_proxy_url
 
@@ -31,15 +32,13 @@ LOGGER = logging.getLogger(__name__)
 
 
 def game_directory_for(selection: str) -> str:
-    """文件选择器的结果 -> 游戏目录：取选中文件所在目录；取消选择得到空串。
+    """Resolve a file or directory selection to the Gunwright game directory.
 
-    选中的如果本来就是目录（个别平台/回退路径会这样），原样返回。
+    Accepts a selected executable, a parent directory, or a nearby subdirectory
+    and searches one level up and two levels down. Cancelling returns an empty
+    string.
     """
-    text = str(selection or "").strip()
-    if not text:
-        return ""
-    path = Path(text)
-    return str(path) if path.is_dir() else str(path.parent)
+    return resolve_game_directory(str(selection or ""))
 
 
 class SettingsController(ApiController):
@@ -54,6 +53,7 @@ class SettingsController(ApiController):
             developer_servers=self._registered_servers(),
             links={
                 "repository": MANAGER_REPOSITORY_URL,
+                "upstream": UPSTREAM_REPOSITORY_URL,
                 "registry": REGISTRY_WEBSITE_URL,
                 "modloaders": REGISTRY_WEBSITE_URL,
             },
@@ -146,10 +146,12 @@ class SettingsController(ApiController):
             with self._config_lock:
                 previous_game_path = str(self.config.get("game_path", "") or "")
                 previous_index_url = str(self.config.get("index_url", "") or "")
+                raw_game_path = str(values.get("game_path", "")).strip()
+                game_path = resolve_game_directory(raw_game_path) if raw_game_path else ""
                 self.config = {
                     "debug": values.get("debug") is True,
                     "language": language,
-                    "game_path": str(values.get("game_path", "")).strip(),
+                    "game_path": game_path,
                     "index_url": str(values.get("index_url", "")).strip(),
                     "proxy_enabled": values.get("proxy_enabled") is True,
                     "proxy_url": normalize_proxy_url(values.get("proxy_url", "")),

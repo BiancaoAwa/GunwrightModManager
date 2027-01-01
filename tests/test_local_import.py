@@ -110,6 +110,7 @@ class LocalZipImportTests(unittest.TestCase):
         (self.game / "BepInEx" / "core").mkdir(parents=True)
         (self.game / "BepInEx" / "core" / "BepInEx.Core.dll").write_bytes(b"existing")
         (self.game / "winhttp.dll").write_bytes(b"existing-proxy")
+        (self.game / "doorstop_config.ini").write_bytes(b"[General]")
         archive = self._bundle_zip()
 
         preview = self.service.preview_local_zip(archive, self.game)

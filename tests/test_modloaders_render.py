@@ -53,9 +53,13 @@ def modloader(
     }
 
 
-def environment(*, installed: bool = True) -> dict:
+def environment(*, installed: bool = True, versions: list[str] | None = None) -> dict:
     return {
-        "gunwright": {"state": "ok", "version": "0.2.53.2"},
+        "gunwright": {
+            "state": "ok",
+            "version": "0.2.53.2",
+            "versions": versions if versions is not None else ["demo0.2.53.2", "6000.5.9f1"],
+        },
         "loaders": {
             "lavagang.melonloader": {
                 "installed": installed,
@@ -129,7 +133,8 @@ class ModloadersRenderHarnessTests(unittest.TestCase):
         self.assertIn("131 files", " ".join(texts(card)))
         self.assertEqual(
             [button["text"] for button in result["buttons"][0]],
-            ["Repository", "Update", "Remove"],
+            [],
+            "加载器页只提供预览，不再提供下载、安装、卸载或仓库跳转",
         )
 
         sections = next(
@@ -170,89 +175,49 @@ class ModloadersRenderHarnessTests(unittest.TestCase):
         self.assertIsNotNone(find(card, lambda node: node["text"] == "RECOMMENDED MODS"))
         self.assertIn("local.gunwright.buildertools", " ".join(texts(card)))
 
-    def test_an_uninstalled_loader_offers_install_and_an_incompatible_one_is_marked(self) -> None:
+    def test_an_uninstalled_loader_only_shows_preview_and_incompatible_chip(self) -> None:
         result = self._render(modloaders=[modloader(compatible="incompatible")])
 
         chip = find(result["cards"][0], lambda node: node["className"].startswith("state-chip"))
         self.assertEqual(chip["text"], "Incompatible")
-        self.assertEqual(result["buttons"][0][1]["text"], "Install")
-        self.assertEqual(len(result["buttons"][0]), 2, "没装过就没有卸载按钮")
+        self.assertEqual(result["buttons"][0], [], "只提供预览，不提供手动安装")
 
-    def test_an_installed_up_to_date_loader_offers_reinstall_and_remove(self) -> None:
+    def test_an_installed_up_to_date_loader_only_shows_preview(self) -> None:
         result = self._render(modloaders=[modloader(installed=True, installed_version="0.7.3")])
 
         chip = find(result["cards"][0], lambda node: node["className"].startswith("state-chip"))
         self.assertEqual(chip["text"], "Installed")
-        self.assertEqual([button["text"] for button in result["buttons"][0]], ["Repository", "Reinstall", "Remove"])
+        self.assertEqual(result["buttons"][0], [], "只提供预览，不提供手动重装或卸载")
 
-    def test_install_hands_the_loader_to_the_queue_without_the_plan_page(self) -> None:
-        """加载器自成一路：确认之后直接入队，不进模组那张计划页。"""
-        result = self._render(
-            modloaders=[modloader(installed=True, installed_version="0.7.2", update_available=True)],
-            click_primary=0,
-        )
+    def test_the_loader_page_lists_all_gw_versions(self) -> None:
+        result = self._render(modloaders=[modloader()])
 
-        calls = [entry["args"] for entry in result["apiCalls"] if entry.get("kind") == "call"]
-        self.assertIn(
-            ["enqueue_install", "lavagang.melonloader", False, {}, True],
-            calls,
-            "加载器安装只报包 id：版本由后端解，互斥与游戏版本兼容在加载器页上说清",
-        )
-        self.assertNotIn("plan_changes", [entry[0] for entry in calls])
-        self.assertEqual([entry for entry in result["apiCalls"] if entry["kind"] == "error"], [])
+        self.assertFalse(result["gwVersions"]["hidden"])
+        self.assertIn("demo0.2.53.2", result["gwVersions"]["text"])
+        self.assertIn("6000.5.9f1", result["gwVersions"]["text"])
 
-    def test_reinstalling_a_loader_keeps_the_installed_version(self) -> None:
-        """只有一个可安装版本的加载器（BepInEx）也要能重装：入队时带上「已装同一版也给」。"""
-        result = self._render(
-            modloaders=[
-                modloader(
-                    "bepinex.bepinex-be",
-                    installed=True,
-                    installed_version="6.0.0-be.788",
-                    latest_version="6.0.0-be.788",
-                )
-            ],
-            click_primary=0,
-        )
-
-        entries = [
-            entry
-            for entry in result["apiCalls"]
-            if entry.get("kind") == "call" and entry["args"][:1] == ["enqueue_install"]
-        ]
-        self.assertEqual(len(entries), 1)
-        self.assertTrue(
-            entries[0]["args"][4],
-            "页面点安装时就要带 include_installed，后端才不会把「已装同一版」跳过",
-        )
-
-    def test_remove_confirms_then_calls_the_api(self) -> None:
-        result = self._render(modloaders=[modloader(installed=True, installed_version="0.7.3")], click_remove=0)
-
-        calls = [entry["args"] for entry in result["apiCalls"] if entry.get("kind") == "call"]
-        self.assertIn(["remove_modloader", "lavagang.melonloader"], calls)
-
-    def test_a_cancelled_remove_does_not_call_the_api(self) -> None:
+    def test_loader_actions_are_not_available(self) -> None:
+        """加载器页只预览：没有安装/重装/卸载/仓库按钮，也不发手动变更命令。"""
         result = self._render(
             modloaders=[modloader(installed=True, installed_version="0.7.3")],
+            click_primary=0,
             click_remove=0,
-            confirm=False,
         )
 
         calls = [entry["args"] for entry in result["apiCalls"] if entry.get("kind") == "call"]
-        self.assertNotIn(["remove_modloader", "lavagang.melonloader"], calls)
+        self.assertNotIn("enqueue_install", [entry[0] for entry in calls])
+        self.assertNotIn("remove_modloader", [entry[0] for entry in calls])
+        self.assertEqual(result["buttons"][0], [])
 
-    def test_the_sidebar_lists_installed_loaders_and_hides_the_link(self) -> None:
+    def test_the_sidebar_lists_installed_loaders(self) -> None:
         result = self._render(modloaders=[modloader()])
 
         self.assertEqual(result["sidebar"]["loaders"], ["lavagang.melonloader 0.7.3"])
-        self.assertTrue(result["sidebar"]["installHidden"])
 
-    def test_the_sidebar_links_to_the_page_when_no_loader_is_installed(self) -> None:
+    def test_the_sidebar_lists_no_loader_when_none_is_installed(self) -> None:
         result = self._render(modloaders=[modloader()], environment=environment(installed=False))
 
         self.assertEqual(result["sidebar"]["loaders"], [])
-        self.assertFalse(result["sidebar"]["installHidden"])
 
     def test_the_sidebar_catches_up_when_the_registry_loads(self) -> None:
         """启动先读一次环境（那时还没有注册表），注册表随目录加载后再读一次。
@@ -260,7 +225,7 @@ class ModloadersRenderHarnessTests(unittest.TestCase):
         两次读数之间 `revision` 不动，但加载器清单从空变成「装了 0.7.3」—— 左下角必须跟上。
         """
         before_registry = {
-            "gunwright": {"state": "ok", "version": "0.2.53.2"},
+            "gunwright": {"state": "ok", "version": "0.2.53.2", "versions": ["demo0.2.53.2"]},
             "loaders": {},
             "environment": {"state": "unknown", "entry": None, "loader": "", "table_source": "missing"},
             "revision": 0,
@@ -276,7 +241,6 @@ class ModloadersRenderHarnessTests(unittest.TestCase):
 
         self.assertIsNone(result["error"])
         self.assertEqual(result["sidebar"]["loaders"], ["lavagang.melonloader 0.7.3"])
-        self.assertTrue(result["sidebar"]["installHidden"], "装了加载器就不再显示安装链接")
 
     def test_an_empty_catalog_says_so(self) -> None:
         result = self._render(modloaders=[])
