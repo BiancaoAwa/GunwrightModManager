@@ -4,6 +4,7 @@
 
 ### Changed
 - feat(modapi): split the standalone `GunwrightModAPI` plugin into a normalized contract layer (status, manager launch and watchdog interfaces, shared models and a provider registry)
+- feat(modapi): move the runtime substrate to the closed-source OWO-GW core and mark the contract/facade/test modules as AGPL-3.0-only; ship the updated compiled API adapter
 - feat(modhub): implement mod status viewing, external manager launch and the polling watchdog natively inside `GunwrightModHub`, which registers itself as the active API provider
 - feat(bundled): bundle the compiled `GunwrightModAPI.dll` contract adapter alongside the native `GunwrightModHub.dll` implementation and provision both as managed packages; the uninstaller checklist and bundled-resource checks cover both DLLs
 
