@@ -1,11 +1,13 @@
 """Built-in components shipped with GunwrightModManager.
 
 The manager carries the BepInEx runtime, the standalone Gunwright Mod API
-contract plugin and the native Gunwright Mod Hub plugin.  The Mod API is
-developed in its own repository as normalized interfaces and a provider registry
-and is bundled here as a compiled adapter.  On GUI startup (and after the game
-directory changes) missing components are written through the regular installer
-so they show up in ``installed.json`` like any other managed package.
+assembly pair (the closed-source OWO-GW core host and its AGPL-3.0-only contract
+module) and the native Gunwright Mod Hub plugin.  The Mod API is developed in
+its own repository with normalized interfaces, a provider registry and a
+runtime module host; both compiled assemblies are bundled here as one package.
+On GUI startup (and after the game directory changes) missing components are
+written through the regular installer so they show up in ``installed.json``
+like any other managed package.
 """
 
 from __future__ import annotations
@@ -44,9 +46,11 @@ LOGGER = logging.getLogger(__name__)
 
 MODHUB_DLL_NAME = "GunwrightModHub.dll"
 MODAPI_DLL_NAME = "GunwrightModAPI.dll"
+MODAPI_CORE_DLL_NAME = "GunwrightModAPI.Core.dll"
 BEPINEX_ARCHIVE_NAME = "BepInExLoader.zip"
 MODHUB_TARGET = "BepInEx/plugins/GunwrightModHub.dll"
 MODAPI_TARGET = "BepInEx/plugins/GunwrightModAPI.dll"
+MODAPI_CORE_TARGET = "BepInEx/plugins/GunwrightModAPI.Core.dll"
 MODHUB_FALLBACK_ID = "local.gunwright.modhub"
 MODHUB_FALLBACK_NAME = "Gunwright Mod Hub"
 MODHUB_FALLBACK_VERSION = "0.1.0"
@@ -56,9 +60,15 @@ MODAPI_FALLBACK_VERSION = "0.1.0"
 
 
 @dataclass(frozen=True)
+class BundledFile:
+    source_name: str
+    target: str
+
+
+@dataclass(frozen=True)
 class BundledPlugin:
     dll_name: str
-    target: str
+    files: tuple[BundledFile, ...]
     fallback_id: str
     fallback_name: str
     fallback_version: str
@@ -67,8 +77,11 @@ class BundledPlugin:
 
 BUNDLED_PLUGINS: tuple[BundledPlugin, ...] = (
     BundledPlugin(
-        dll_name=MODAPI_DLL_NAME,
-        target=MODAPI_TARGET,
+        dll_name=MODAPI_CORE_DLL_NAME,
+        files=(
+            BundledFile(MODAPI_CORE_DLL_NAME, MODAPI_CORE_TARGET),
+            BundledFile(MODAPI_DLL_NAME, MODAPI_TARGET),
+        ),
         fallback_id=MODAPI_FALLBACK_ID,
         fallback_name=MODAPI_FALLBACK_NAME,
         fallback_version=MODAPI_FALLBACK_VERSION,
@@ -76,7 +89,7 @@ BUNDLED_PLUGINS: tuple[BundledPlugin, ...] = (
     ),
     BundledPlugin(
         dll_name=MODHUB_DLL_NAME,
-        target=MODHUB_TARGET,
+        files=(BundledFile(MODHUB_DLL_NAME, MODHUB_TARGET),),
         fallback_id=MODHUB_FALLBACK_ID,
         fallback_name=MODHUB_FALLBACK_NAME,
         fallback_version=MODHUB_FALLBACK_VERSION,
@@ -226,21 +239,27 @@ def _resolved(package: RegistryPackage, version: str) -> ResolvedPackage:
     return ResolvedPackage(package=package, release=release, dependency_ids=())
 
 
-def _modhub_up_to_date(
-        records: dict[str, dict[str, object]],
-        package_id: str,
-        version: str,
-        target: Path,
-        bundled_sha: str,
-) -> bool:
-    record = records.get(package_id)
-    if not record or str(record.get("version") or "") != version:
-        return False
+def _bundled_file_up_to_date(target: Path, bundled_sha: str) -> bool:
     disabled = target.with_name(target.name + ".disable")
     if target.is_file() and sha256_file(target) == bundled_sha:
         return True
     # Respect a disabled install: the manager toggles by renaming the DLL.
     return disabled.is_file() and sha256_file(disabled) == bundled_sha
+
+
+def _bundled_plugin_up_to_date(
+        records: dict[str, dict[str, object]],
+        package_id: str,
+        version: str,
+        files: list[dict[str, object]],
+) -> bool:
+    record = records.get(package_id)
+    if not record or str(record.get("version") or "") != version:
+        return False
+    return all(
+        _bundled_file_up_to_date(item["target"], str(item["sha256"]))  # type: ignore[arg-type]
+        for item in files
+    )
 
 
 def ensure_bundled_components(
@@ -251,11 +270,12 @@ def ensure_bundled_components(
 ) -> BundledProvisionResult:
     """Install missing or incomplete bundled components and repair broken installs.
 
-    The bundled BepInEx runtime, Gunwright Mod API contract plugin and Gunwright
-    Mod Hub plugin are checked and rewrites happen through the regular installer
-    so they show up in ``installed.json`` like any other managed package.  If
-    anything needs writing while the game is running, provisioning is skipped
-    instead of interrupting the game.
+    The bundled BepInEx runtime, Gunwright Mod API assembly pair (closed OWO-GW
+    core host plus AGPL contract module) and Gunwright Mod Hub plugin are
+    checked and rewrites happen through the regular installer so they show up
+    in ``installed.json`` like any other managed package.  If anything needs
+    writing while the game is running, provisioning is skipped instead of
+    interrupting the game.
     """
     root = Path(game_dir).expanduser()
     if not root.is_dir() or not is_game_directory(root):
@@ -267,8 +287,10 @@ def ensure_bundled_components(
         return BundledProvisionResult(skipped="bundled_resources_missing")
     loader_archive = bundled_root / BEPINEX_ARCHIVE_NAME
     missing_resources = [
-        plugin.dll_name for plugin in BUNDLED_PLUGINS
-        if not (bundled_root / plugin.dll_name).is_file()
+        bundled_file.source_name
+        for plugin in BUNDLED_PLUGINS
+        for bundled_file in plugin.files
+        if not (bundled_root / bundled_file.source_name).is_file()
     ]
     if not loader_archive.is_file():
         missing_resources.append(BEPINEX_ARCHIVE_NAME)
@@ -289,17 +311,24 @@ def ensure_bundled_components(
     for plugin in BUNDLED_PLUGINS:
         dll_path = bundled_root / plugin.dll_name
         package_id, name, version = _plugin_identity(dll_path, plugin)
-        dll_sha = sha256_file(dll_path)
-        target = root / plugin.target
+        file_states: list[dict[str, object]] = []
+        for bundled_file in plugin.files:
+            source_path = bundled_root / bundled_file.source_name
+            file_states.append({
+                "source_name": bundled_file.source_name,
+                "source_path": source_path,
+                "sha256": sha256_file(source_path),
+                "target": root / bundled_file.target,
+                "target_rel": bundled_file.target,
+            })
         plugin_states.append({
             "plugin": plugin,
             "dll_path": dll_path,
             "package_id": package_id,
             "name": name,
             "version": version,
-            "sha256": dll_sha,
-            "target": target,
-            "needed": not _modhub_up_to_date(records, package_id, version, target, dll_sha),
+            "files": file_states,
+            "needed": not _bundled_plugin_up_to_date(records, package_id, version, file_states),
         })
     needed_plugins = [state for state in plugin_states if bool(state["needed"])]
     hub_state = next(
@@ -347,9 +376,6 @@ def ensure_bundled_components(
             plugin = state["plugin"]
             package_id = str(state["package_id"])
             version = str(state["version"])
-            dll_name = plugin.dll_name  # type: ignore[union-attr]
-            staged = work_dir / dll_name
-            shutil.copyfile(state["dll_path"], staged)  # type: ignore[arg-type]
             resolved_package = _resolved(
                 _modhub_package(
                     package_id,
@@ -359,15 +385,22 @@ def ensure_bundled_components(
                 ),
                 version,
             )
-            prepared_file = PreparedFile(
-                package_id=package_id,
-                source=staged,
-                source_name=dll_name,
-                target=plugin.target,  # type: ignore[union-attr]
-                sha256=str(state["sha256"]),
-            )
+            prepared_files: list[PreparedFile] = []
+            staged_dir = work_dir / package_id
+            staged_dir.mkdir(parents=True, exist_ok=True)
+            for file_state in state["files"]:  # type: ignore[attr-defined]
+                source_name = str(file_state["source_name"])
+                staged = staged_dir / source_name
+                shutil.copyfile(file_state["source_path"], staged)
+                prepared_files.append(PreparedFile(
+                    package_id=package_id,
+                    source=staged,
+                    source_name=source_name,
+                    target=str(file_state["target_rel"]),
+                    sha256=str(file_state["sha256"]),
+                ))
             resolved_list.append(resolved_package)
-            prepared_packages.append(PreparedPackage(resolved=resolved_package, files=[prepared_file]))
+            prepared_packages.append(PreparedPackage(resolved=resolved_package, files=prepared_files))
             roots.append(package_id)
 
         root_id = str(needed_plugins[0]["package_id"]) if needed_plugins else BEPINEX_LOADER_ID

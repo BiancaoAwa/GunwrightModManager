@@ -7,6 +7,7 @@ from unittest.mock import patch
 from gunwright_mod_manager.application import bundled_components
 from gunwright_mod_manager.application.bundled_components import (
     BEPINEX_ARCHIVE_NAME,
+    MODAPI_CORE_DLL_NAME,
     MODAPI_DLL_NAME,
     MODHUB_DLL_NAME,
     bundled_resources_dir,
@@ -61,8 +62,17 @@ class BundledComponentsTests(unittest.TestCase):
                 _sha256(installed_api),
                 _sha256(Path(resources) / MODAPI_DLL_NAME),
             )
+            installed_api_core = game / "BepInEx" / "plugins" / MODAPI_CORE_DLL_NAME
+            self.assertTrue(installed_api_core.is_file())
+            self.assertEqual(
+                _sha256(installed_api_core),
+                _sha256(Path(resources) / MODAPI_CORE_DLL_NAME),
+            )
 
             state = StateStore(state_file_path(game)).load()
+            modapi_record = state["packages"]["local.gunwright.modapi"]
+            self.assertIn("BepInEx/plugins/GunwrightModAPI.Core.dll", modapi_record["files"])
+            self.assertIn("BepInEx/plugins/GunwrightModAPI.dll", modapi_record["files"])
             self.assertIn(BEPINEX_LOADER_ID, state["packages"])
             self.assertIn("local.gunwright.modapi", state["packages"])
             self.assertIn("local.gunwright.modhub", state["packages"])
@@ -157,6 +167,7 @@ class BundledComponentsTests(unittest.TestCase):
         self.assertIsNotNone(resources)
         self.assertTrue((Path(resources) / MODHUB_DLL_NAME).is_file())
         self.assertTrue((Path(resources) / MODAPI_DLL_NAME).is_file())
+        self.assertTrue((Path(resources) / MODAPI_CORE_DLL_NAME).is_file())
         self.assertTrue((Path(resources) / BEPINEX_ARCHIVE_NAME).is_file())
 
 

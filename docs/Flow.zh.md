@@ -24,7 +24,7 @@ flowchart TB
       ui["presentation/client_ui/<br/>index.html、app.css、js/*.js"]
     end
     core["registry_core/<br/>semver、models、registry、compatibility、diagnosis、pack_manifest、package_paths"]
-    res["resources/<br/>app-icon.ico、builtin/（GunwrightModAPI.dll、GunwrightModHub.dll、BepInExLoader.zip）"]
+    res["resources/<br/>app-icon.ico、builtin/（GunwrightModAPI.Core.dll、GunwrightModAPI.dll、GunwrightModHub.dll、BepInExLoader.zip）"]
     tests["tests/<br/>unittest 套件、fixtures/dll_metadata、fixtures/client_ui"]
     tools["tools/<br/>gui_render_check.py、pack_fixture.py、metadata_cache_stats.py"]
     docs["docs/<br/>architecture.*、Flow.*、log-upload-design.*"]

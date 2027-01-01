@@ -50,6 +50,7 @@ jobs:
 
       - name: Check bundled runtime files
         run: |
+          test -s resources/builtin/GunwrightModAPI.Core.dll
           test -s resources/builtin/GunwrightModAPI.dll
           test -s resources/builtin/GunwrightModHub.dll
           test -s resources/builtin/BepInExLoader.zip
@@ -92,7 +93,7 @@ jobs:
 
       - name: Check bundled runtime files
         run: |
-          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModAPI.dll','GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; assert not missing, 'missing bundled files: ' + ', '.join(missing)"
+          python -c "from pathlib import Path; d=Path('resources/builtin'); missing=[n for n in ('GunwrightModAPI.Core.dll','GunwrightModAPI.dll','GunwrightModHub.dll','BepInExLoader.zip') if not (d/n).is_file()]; assert not missing, 'missing bundled files: ' + ', '.join(missing)"
 
       - name: Syntax-check client UI scripts
         run: |
