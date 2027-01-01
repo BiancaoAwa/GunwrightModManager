@@ -1,11 +1,11 @@
 """Built-in components shipped with GunwrightModManager.
 
 The manager carries the BepInEx runtime, the standalone Gunwright Mod API
-plugin and the thin Gunwright Mod Hub plugin.  The Mod API is developed in its
-own repository and is bundled here as a compiled adapter.  On GUI startup (and
-after the game directory changes) missing components are written through the
-regular installer so they show up in ``installed.json`` like any other managed
-package.
+contract plugin and the native Gunwright Mod Hub plugin.  The Mod API is
+developed in its own repository as normalized interfaces and a provider registry
+and is bundled here as a compiled adapter.  On GUI startup (and after the game
+directory changes) missing components are written through the regular installer
+so they show up in ``installed.json`` like any other managed package.
 """
 
 from __future__ import annotations
@@ -251,11 +251,11 @@ def ensure_bundled_components(
 ) -> BundledProvisionResult:
     """Install missing or incomplete bundled components and repair broken installs.
 
-    The bundled BepInEx runtime, Gunwright Mod API plugin and Gunwright Mod Hub
-    plugin are checked and rewrites happen through the regular installer so they
-    show up in ``installed.json`` like any other managed package.  If anything
-    needs writing while the game is running, provisioning is skipped instead of
-    interrupting the game.
+    The bundled BepInEx runtime, Gunwright Mod API contract plugin and Gunwright
+    Mod Hub plugin are checked and rewrites happen through the regular installer
+    so they show up in ``installed.json`` like any other managed package.  If
+    anything needs writing while the game is running, provisioning is skipped
+    instead of interrupting the game.
     """
     root = Path(game_dir).expanduser()
     if not root.is_dir() or not is_game_directory(root):

@@ -169,7 +169,7 @@ jobs:
           print()
           print("---")
           print("Windows: Windows 10/11 with Microsoft Edge WebView2 Runtime. Verify with `GunwrightModManager.exe.sha256` and `GunwrightModManagerUninstaller.exe.sha256`.")
-          print("Builds are unsigned. The manager bundles the Gunwright Mod API plugin, Gunwright Mod Hub plugin and the BepInEx 6 runtime.")
+          print("Builds are unsigned. The manager bundles the Gunwright Mod API contract plugin, native Gunwright Mod Hub plugin and the BepInEx 6 runtime.")
           PY
 
       - name: Publish draft release assets
