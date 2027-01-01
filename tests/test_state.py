@@ -183,6 +183,14 @@ class StateStoreTests(unittest.TestCase):
             self.assertEqual(record["files"], [])
             self.assertEqual(state["files"], {})
 
+    def test_load_reports_invalid_utf8_as_an_install_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            store = StateStore(Path(temporary) / "installed.json")
+            store.path.write_bytes(b"\xff\xfe")
+
+            with self.assertRaisesRegex(InstallError, "cannot read installed state"):
+                store.load()
+
     def test_load_rejects_non_object_state_and_package_records(self):
         cases = (
             None,

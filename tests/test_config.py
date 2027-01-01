@@ -50,6 +50,17 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(language_from_locale_name("zh-CN"), "zh")
         self.assertEqual(language_from_locale_name("English_United States"), "en")
 
+    def test_invalid_utf8_config_falls_back_to_defaults(self):
+        with TemporaryDirectory() as temporary:
+            store = ConfigStore(Path(temporary))
+            store.path.write_bytes(b"\xff\xfe")
+
+            with self.assertLogs("gunwright_mod_manager.infrastructure.config", level="WARNING"):
+                config = store.load()
+
+        self.assertEqual(config["language"], "auto")
+        self.assertEqual(config["game_path"], "")
+
     def test_new_config_uses_automatic_language_mode(self):
         with TemporaryDirectory() as temporary:
             with patch("gunwright_mod_manager.infrastructure.config.detect_game_path", return_value=""):

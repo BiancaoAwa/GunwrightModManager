@@ -79,6 +79,14 @@ class RegistrySourceTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=2)
 
+    def test_invalid_utf8_registry_file_is_reported_as_a_registry_error(self):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / PACKAGES_NAME).write_bytes(b"\xff\xfe")
+            service = ModManagerService(directory / "app")
+            with self.assertRaisesRegex(RegistryError, "cannot read registry"):
+                service.load_registry(directory)
+
     def test_non_loopback_http_registry_is_rejected(self):
         with TemporaryDirectory() as temporary:
             service = ModManagerService(Path(temporary))

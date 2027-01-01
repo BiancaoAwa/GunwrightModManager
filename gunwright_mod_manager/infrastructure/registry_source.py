@@ -55,7 +55,7 @@ class RegistrySourceLoader:
             path = directory / name
             try:
                 loaded[name] = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
+            except (OSError, ValueError) as exc:
                 raise RegistryError(f"cannot read registry {path}: {exc}") from exc
         return self._merge(loaded, required=documents)
 

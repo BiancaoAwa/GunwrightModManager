@@ -101,6 +101,20 @@ class HttpClient:
         if allowed_hosts and parsed.hostname.casefold() not in {host.casefold() for host in allowed_hosts}:
             raise DownloadError(f"download host is not allowed: {parsed.hostname}")
 
+    def _request_target(
+            self, url: str, allowed_hosts: set[str] | None
+    ) -> tuple[str, set[str] | None]:
+        """GitHub 资产地址统一改写到加速器，并把加速器主机纳入响应校验白名单。"""
+        request_url = url
+        request_hosts = None if allowed_hosts is None else set(allowed_hosts)
+        host = (urlparse(url).hostname or "").casefold()
+        if self.github_proxy_url and host in GITHUB_ASSET_HOSTS:
+            request_url = f"{self.github_proxy_url}{url}"
+            proxy_host = (urlparse(self.github_proxy_url).hostname or "").casefold()
+            if proxy_host and request_hosts is not None:
+                request_hosts.add(proxy_host)
+        return request_url, request_hosts
+
     def get_bytes(
             self,
             url: str,
@@ -121,41 +135,64 @@ class HttpClient:
             allowed_hosts,
             allow_loopback_http=allow_loopback_http,
         )
+        request_url, request_hosts = self._request_target(url, allowed_hosts)
+        if request_url != url:
+            self._validate_https(
+                request_url,
+                request_hosts,
+                allow_loopback_http=allow_loopback_http,
+            )
         meta_path, body_path = self._cache_paths(url, accept)
         cached_meta: dict[str, Any] = {}
         cached_body: bytes | None = None
         # 取载荷本身的调用（`use_cache=False`）不参与磁盘缓存：不读、不写，出错时也没有旧副本可退。
         if use_cache and cache_seconds > 0 and meta_path.is_file() and body_path.is_file():
             try:
-                cached_meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                cached_body = body_path.read_bytes()
-            except (OSError, ValueError, json.JSONDecodeError):
+                loaded_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                loaded_body = body_path.read_bytes()
+                if not isinstance(loaded_meta, dict):
+                    raise ValueError("cache metadata is not an object")
+                cached_meta = loaded_meta
+                cached_body = loaded_body
+            except (OSError, ValueError):
                 cached_meta, cached_body = {}, None
             else:
                 # 上限是每次调用各自的：缓存副本不能替调用方放宽 max_bytes。
                 if len(cached_body) > max_bytes:
                     LOGGER.warning("HTTP cache entry exceeds this call's limit url=%s", safe_url)
                     cached_meta, cached_body = {}, None
-                elif time.time() - float(cached_meta.get("fetched_at", 0)) < cache_seconds:
-                    LOGGER.debug("HTTP cache hit url=%s", safe_url)
-                    return cached_body
+                else:
+                    try:
+                        fetched_at = float(cached_meta.get("fetched_at", 0))
+                    except (TypeError, ValueError):
+                        fetched_at = 0.0
+                    if time.time() - fetched_at < cache_seconds:
+                        LOGGER.debug("HTTP cache hit url=%s", safe_url)
+                        return cached_body
 
         headers = {"Accept": accept, "User-Agent": USER_AGENT}
         request_host = (urlparse(url).hostname or "").casefold()
         if self.token and request_host == "api.github.com":
             headers["Authorization"] = f"Bearer {self.token}"
-        if cached_meta.get("etag"):
-            headers["If-None-Match"] = str(cached_meta["etag"])
-        request = Request(url, headers=headers)
+        etag = cached_meta.get("etag")
+        if isinstance(etag, str) and etag:
+            headers["If-None-Match"] = etag
+        request = Request(request_url, headers=headers)
         try:
             with self._open(request, timeout=timeout) as response:
                 self._validate_https(
                     response.geturl(),
-                    allowed_hosts,
+                    request_hosts,
                     allow_loopback_http=allow_loopback_http,
                 )
                 content_length = response.headers.get("Content-Length")
-                if content_length and int(content_length) > max_bytes:
+                declared_length: int | None = None
+                if content_length:
+                    try:
+                        declared_length = int(content_length)
+                    except ValueError:
+                        declared_length = None
+                if declared_length is not None and declared_length > max_bytes:
                     raise DownloadError(f"response is too large: {url}")
                 chunks: list[bytes] = []
                 total = 0
@@ -181,7 +218,7 @@ class HttpClient:
                 LOGGER.debug("HTTP fetch completed url=%s bytes=%d", safe_url, len(body))
                 return body
         except HTTPError as exc:
-            if exc.code == 304 and cached_body is not None and cached_meta.get("etag"):
+            if exc.code == 304 and cached_body is not None and isinstance(etag, str) and etag:
                 LOGGER.debug("HTTP cache revalidated url=%s", safe_url)
                 cached_meta["fetched_at"] = time.time()
                 _atomic_write(meta_path, json.dumps(cached_meta, indent=2).encode("utf-8"))
@@ -239,16 +276,8 @@ class HttpClient:
         # 没有声明大小的资产（例如外部来源只给了摘要）按全局上限读，不能用 0 反推成一个更小的上限。
         declared_size = asset.size or MAX_ASSET_BYTES
         self._validate_https(asset.download_url, allowed_hosts)
-        request_url = asset.download_url
-        asset_host = (urlparse(asset.download_url).hostname or "").casefold()
-        # 加速器只镜像 GitHub 自己的资产地址；外部来源的地址必须原样请求，不能挂到它下面。
-        if self.github_proxy_url and asset_host in GITHUB_ASSET_HOSTS:
-            request_url = f"{self.github_proxy_url}{asset.download_url}"
-            proxy_host = urlparse(self.github_proxy_url).hostname
-            if proxy_host:
-                allowed_hosts.add(proxy_host)
         data = self.get_bytes(
-            request_url,
+            asset.download_url,
             timeout=180,
             max_bytes=declared_size + 1024 * 1024,
             allowed_hosts=allowed_hosts,

@@ -7,6 +7,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from gunwright_mod_manager.infrastructure.diagnosis_cache import (
+    diagnosis_cache_path,
+    read_diagnosis_pack,
+)
 from gunwright_mod_manager.infrastructure.providers_cache import (
     providers_cache_path,
     read_providers_table,
@@ -40,6 +44,14 @@ class ProvidersCacheTests(unittest.TestCase):
 
             self.assertIsNone(read_providers_table(directory))
 
+    def test_invalid_utf8_cache_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = providers_cache_path(directory)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\xff\xfe")
+
+            self.assertIsNone(read_providers_table(directory))
+
     def test_a_table_without_entries_is_not_cached(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             self.assertTrue(write_providers_table(directory, TABLE))
@@ -64,6 +76,16 @@ class ProvidersCacheTests(unittest.TestCase):
 
         self.assertEqual(path, Path(directory) / "cache" / "providers.json")
         self.assertEqual(stored, TABLE)
+
+
+class DiagnosisCacheTests(unittest.TestCase):
+    def test_invalid_utf8_rule_pack_cache_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = diagnosis_cache_path(directory)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\xff\xfe")
+
+            self.assertIsNone(read_diagnosis_pack(directory))
 
 
 if __name__ == "__main__":
