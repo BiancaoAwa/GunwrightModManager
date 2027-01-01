@@ -102,7 +102,7 @@ jobs:
 
       - name: Write SHA-256 checksum
         run: |
-          python -c "import hashlib, pathlib; names=('GunwrightModManager.exe','GunwrightModManagerUninstaller.exe'); [pathlib.Path('dist', n + '.sha256').write_text(f'{hashlib.sha256(pathlib.Path(\"dist\", n).read_bytes()).hexdigest()}  {n}\n', encoding='ascii') for n in names]"
+          python -c "import hashlib, pathlib; names=('GunwrightModManager.exe','GunwrightModManagerUninstaller.exe'); [pathlib.Path('dist', n + '.sha256').write_text(hashlib.sha256(pathlib.Path('dist', n).read_bytes()).hexdigest() + '  ' + n + '\n', encoding='ascii') for n in names]"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
